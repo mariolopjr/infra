@@ -36,6 +36,8 @@
             RunAtLoad = true;
           };
         };
+        # nushell's builtin `open` shadows macOS open(1)
+        programs.nushell.shellAliases.o = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin "^open";
         programs.nushell.shellAliases = {
           c = "claude";
           gg = "lazygit";

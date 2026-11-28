@@ -8,6 +8,7 @@
       den.aspects.workstation
       den.aspects.mario-keys
       den.aspects.rex
+      den.aspects.homebrew
     ];
     darwin =
       { pkgs, ... }:
@@ -15,9 +16,41 @@
         nixpkgs.hostPlatform = "aarch64-darwin";
         environment.systemPackages = with pkgs; [
           container
-          crossover
           discord
+          obsidian
+          syncthing-macos
         ];
+        homebrew.casks = [
+          "adobe-digital-editions"
+          "alfred"
+          "calibre" # nixpkgs build is broken on darwin
+          "carbon-copy-cloner"
+          "crossover" # NotProton copies it from /Applications
+          "little-snitch"
+          "micro-snitch"
+          "motu-m-series"
+          "notprotonnot/notproton/notproton"
+          "quicken"
+          "reaper" # nixpkgs darwin build fails to unpack the dmg
+          "rectangle-pro"
+          "steam"
+          "zwift"
+        ];
+        homebrew.masApps = {
+          Amphetamine = 937984704;
+          GoodLinks = 1474335294;
+          Keynote = 361285480;
+          Mela = 1568924476;
+          MusicBox = 1614730313;
+          Numbers = 361304891;
+          Pages = 361309726;
+          PCalc = 403504866;
+          Photomator = 1444636541;
+          "StopTheMadness Pro" = 6471380298;
+          "uBlock Origin Lite" = 6745342698;
+          "Windows App" = 1295203466;
+          Xcode = 497799835;
+        };
         determinateNix.nixosVmBasedLinuxBuilder = {
           enable = true;
           config.virtualisation = {
