@@ -70,8 +70,10 @@ jobs:
           {
             gh pr view "$PR" --json body -q .body
             echo
-            # --impure: devenv shells need the working directory. Evaluates every host, builds x86_64-linux checks.
-            if nix flake check -L --all-systems --impure && nix build -L --out-link new "$SYSTEM"; then
+            # --impure: devenv shells need the working directory. Evaluates every system, builds only this
+            # runner's checks: --all-systems would also build the darwin and aarch64 ones.
+            if nix flake check -L --all-systems --no-build --impure && nix flake check -L --impure &&
+              nix build -L --out-link new "$SYSTEM"; then
               echo "## winterfell"
               echo
               nix eval --json "$CONFIG" --apply "$PACKAGES" | jq -r '.[]' | sort -u > /tmp/new.txt

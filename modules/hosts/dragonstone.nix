@@ -9,6 +9,7 @@
       den.aspects.mario-keys
       den.aspects.rex
       den.aspects.homebrew
+      den.aspects.karabiner
     ];
     darwin =
       { pkgs, ... }:
