@@ -58,6 +58,10 @@ vm-cache *dir:
 vm-ssh:
     ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null mario@localhost
 
+# Check git-ssh-sign recovers the live agent from a stale SSH_AUTH_SOCK
+test-git-sign:
+    modules/features/git/git-ssh-sign-test.sh
+
 # Headless check that the Neovim config wires up its plugins and keymaps
 test-nvim:
     #!/usr/bin/env bash
