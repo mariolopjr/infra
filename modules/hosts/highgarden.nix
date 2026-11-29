@@ -1,4 +1,4 @@
-# Raspberry Pi 5 on a 128GB SD card: Navidrome, Homebridge, LAN only.
+# Raspberry Pi 5 on a 128GB SD card: Homebridge, LAN only.
 # `just pi-flash` writes the card, `just pi-deploy` builds here and pushes over SSH, so the Pi
 # itself never needs the internet.
 #
@@ -116,37 +116,11 @@ in
             group = "homebridge";
             mode = "0700";
           }
-          {
-            directory = "/var/lib/navidrome"; # library database, users
-            user = "navidrome";
-            group = "navidrome";
-            mode = "0700";
-          }
-          {
-            directory = "/srv/music";
-            user = "mario";
-            group = "users";
-          }
         ];
         preservation.preserveAt."/persist".users.mario.directories = [
           ".local/state/rex" # host-id, server snapshots
           ".local/state/nvim" # undo, shada
         ];
-
-        services.navidrome = {
-          enable = true;
-          settings = {
-            Address = "0.0.0.0";
-            MusicFolder = "/srv/music";
-            EnableInsightsCollector = false;
-            EnableExternalServices = false; # Last.fm, Spotify, ListenBrainz: blocked by egress anyway
-          };
-        };
-        systemd.tmpfiles.settings.navidromeDirs."/srv/music".d = lib.mkForce {
-          user = "mario";
-          group = "users";
-          mode = "0755";
-        };
       };
   };
 }
