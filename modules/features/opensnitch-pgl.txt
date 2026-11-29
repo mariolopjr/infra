@@ -2,14 +2,15 @@
 #
 # For more information about this list, see: https://pgl.yoyo.org/adservers/
 # ----
-# last updated:   Sun, 22 Nov 2026 19:17:20 GMT
-# entries:        3556
-# format:         hosts (hosts -- in hosts file format)
-# credits:        Peter Lowe - pgl@yoyo.org - https://pgl.yoyo.org/ - https://twitter.com/pgl
-# this URL:       https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
-# Patreon:        https://patreon.com/blocklist
-# other formats:  https://pgl.yoyo.org/adservers/formats.php
-# policy:         https://pgl.yoyo.org/adservers/policy.php
+# last updated:           Sun, 29 Nov 2026 13:53:29 GMT
+# entries:                3570
+# format:                 hosts (hosts -- in hosts file format)
+# credits:                Peter Lowe - pgl@yoyo.org - https://pgl.yoyo.org/ - https://twitter.com/pgl
+# this URL:               https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
+# Patreon:                https://patreon.com/blocklist
+# other formats:          https://pgl.yoyo.org/adservers/formats.php
+# policy:                 https://pgl.yoyo.org/adservers/policy.php
+# malicious c2 domains::  https://domainintelligence.uk/
 #
 # start date:    Fri, 06 Jun 2003 00:00:00
 127.0.0.1 101com.com
@@ -45,6 +46,7 @@
 127.0.0.1 7bpeople.com
 127.0.0.1 7cnq.net
 127.0.0.1 82o9v830.com
+127.0.0.1 914trk.com
 127.0.0.1 a-ads.com
 127.0.0.1 a.bestcontentfood.top
 127.0.0.1 a.mktw.net
@@ -608,15 +610,20 @@
 127.0.0.1 ads180.com
 127.0.0.1 ads2.contentabc.com
 127.0.0.1 ads2.femmefab.nl
+127.0.0.1 ads2.gamecity.net
 127.0.0.1 ads2.virtual-nights.com
 127.0.0.1 ads2.xnet.cz
 127.0.0.1 ads2004.treiberupdate.de
 127.0.0.1 ads24h.net
 127.0.0.1 ads3-adnow.com
+127.0.0.1 ads3.gamecity.net
 127.0.0.1 ads3.virtual-nights.com
+127.0.0.1 ads4.gamecity.net
 127.0.0.1 ads4.virtual-nights.com
 127.0.0.1 ads4homes.com
 127.0.0.1 ads5.virtual-nights.com
+127.0.0.1 ads6.gamecity.net
+127.0.0.1 ads7.gamecity.net
 127.0.0.1 adsafeprotected.com
 127.0.0.1 adsatt.abc.starwave.com
 127.0.0.1 adsatt.abcnews.starwave.com
@@ -673,6 +680,7 @@
 127.0.0.1 adserver.omroepzeeland.nl
 127.0.0.1 adserver.pampa.com.br
 127.0.0.1 adserver.piksel.mk
+127.0.0.1 adserver.pl
 127.0.0.1 adserver.portugalmail.net
 127.0.0.1 adserver.pressboard.ca
 127.0.0.1 adserver.sanomawsoy.fi
@@ -863,6 +871,7 @@
 127.0.0.1 analytics.algoepico.net
 127.0.0.1 analytics.bitrix.info
 127.0.0.1 analytics.cloudron.io
+127.0.0.1 analytics.csasecurityapp.com
 127.0.0.1 analytics.ext.go-tellm.com
 127.0.0.1 analytics.google.com
 127.0.0.1 analytics.htmedia.in
@@ -1006,6 +1015,7 @@
 127.0.0.1 banners.adultfriendfinder.com
 127.0.0.1 banners.amigos.com
 127.0.0.1 banners.asiafriendfinder.com
+127.0.0.1 banners.babylon-x.com
 127.0.0.1 banners.bol.com.br
 127.0.0.1 banners.cams.com
 127.0.0.1 banners.czi.cz
@@ -1053,6 +1063,7 @@
 127.0.0.1 benefits.sovendus.com
 127.0.0.1 benfly.net
 127.0.0.1 berp.com
+127.0.0.1 berrytots.com
 127.0.0.1 bespoke.iln8.net
 127.0.0.1 bestboundary.com
 127.0.0.1 bestbuy.7tiv.net
@@ -1096,7 +1107,6 @@
 127.0.0.1 blueconic.net
 127.0.0.1 bluekai.com
 127.0.0.1 bluelithium.com
-127.0.0.1 bluenest.net
 127.0.0.1 bluewhaleweb.com
 127.0.0.1 blushingbeast.com
 127.0.0.1 blushingbread.com
@@ -1159,6 +1169,7 @@
 127.0.0.1 calypsocapsule.com
 127.0.0.1 campaign.bharatmatrimony.com
 127.0.0.1 caniamedia.com
+127.0.0.1 capablepotato.com
 127.0.0.1 capitalopera.com
 127.0.0.1 capriciouscorn.com
 127.0.0.1 captainbicycle.com
@@ -1270,7 +1281,6 @@
 127.0.0.1 click.uber.com
 127.0.0.1 click.v.visionlab.es
 127.0.0.1 click2freemoney.com
-127.0.0.1 click4.pro
 127.0.0.1 clickadddilla.com
 127.0.0.1 clickadu.io
 127.0.0.1 clickadz.com
@@ -1711,10 +1721,10 @@
 127.0.0.1 freepay.com
 127.0.0.1 freestats.com
 127.0.0.1 freestats.tv
+127.0.0.1 freewebcounter.com
 127.0.0.1 freewheel.com
 127.0.0.1 freewheel.tv
 127.0.0.1 freezingbuilding.com
-127.0.0.1 frequentflesh.com
 127.0.0.1 freshrelevance.com
 127.0.0.1 fronttoad.com
 127.0.0.1 frtyj.com
@@ -1813,7 +1823,6 @@
 127.0.0.1 hamsterspot.com
 127.0.0.1 handsomehose.com
 127.0.0.1 handyfireman.com
-127.0.0.1 handyincrease.com
 127.0.0.1 haplesshydrant.com
 127.0.0.1 harrenmedia.com
 127.0.0.1 harrenmedianetwork.com
@@ -1852,6 +1861,7 @@
 127.0.0.1 hits.theguardian.com
 127.0.0.1 hits4me.com
 127.0.0.1 hitslink.com
+127.0.0.1 hittail.com
 127.0.0.1 hlok.qertewrt.com
 127.0.0.1 hocgeese.com
 127.0.0.1 hollowafterthought.com
@@ -1887,6 +1897,7 @@
 127.0.0.1 i305175.net
 127.0.0.1 ia.iinfo.cz
 127.0.0.1 iad.anm.co.uk
+127.0.0.1 iadnet.com
 127.0.0.1 ibillboard.com
 127.0.0.1 icptrack.com
 127.0.0.1 icywinter.com
@@ -2327,6 +2338,7 @@
 127.0.0.1 nappyattack.com
 127.0.0.1 nappyneck.com
 127.0.0.1 nastydollars.com
+127.0.0.1 native123.com
 127.0.0.1 nativeroll.tv
 127.0.0.1 navegg.com
 127.0.0.1 navigator.io
@@ -2851,6 +2863,7 @@
 127.0.0.1 searchmarketing.com
 127.0.0.1 searchramp.com
 127.0.0.1 secre.jp
+127.0.0.1 secretnot.com
 127.0.0.1 secretspiders.com
 127.0.0.1 secure.webconnect.net
 127.0.0.1 securedopen-bp.com
@@ -3108,7 +3121,6 @@
 127.0.0.1 t.marketing.goindigo.in
 127.0.0.1 t.mmtrkr.com
 127.0.0.1 t.nc0.co
-127.0.0.1 t.news.browns-restaurants.co.uk
 127.0.0.1 t.notif-colissimo-laposte.info
 127.0.0.1 t.pie.org
 127.0.0.1 t.podcast.co
@@ -3175,6 +3187,7 @@
 127.0.0.1 theadhost.com
 127.0.0.1 theadsparks.com
 127.0.0.1 thebicyclehut.com
+127.0.0.1 thebugs.ws
 127.0.0.1 thecrazychili.com
 127.0.0.1 themangotea.com
 127.0.0.1 themoneytizer.com
@@ -3194,6 +3207,7 @@
 127.0.0.1 tics.techdirt.com
 127.0.0.1 tidaltv.com
 127.0.0.1 tidysprite.com
+127.0.0.1 timeprince.com
 127.0.0.1 tinybar.com
 127.0.0.1 tinybluewhale.com
 127.0.0.1 tinytendency.com
@@ -3353,6 +3367,7 @@
 127.0.0.1 tynt.com
 127.0.0.1 typicalteeth.com
 127.0.0.1 tyroo.com
+127.0.0.1 uads.cc
 127.0.0.1 uarating.com
 127.0.0.1 ucfunnel.com
 127.0.0.1 udkcrj.com
@@ -3480,7 +3495,6 @@
 127.0.0.1 widget.privy.com
 127.0.0.1 widgets.teads-xo.com
 127.0.0.1 wikia-ads.wikia.com
-127.0.0.1 wikiquotations.com
 127.0.0.1 win.iqm.com
 127.0.0.1 window.nixnet.cz
 127.0.0.1 wintricksbanner.googlepages.com
@@ -3506,6 +3520,7 @@
 127.0.0.1 www.photo-ads.co.uk
 127.0.0.1 www8.glam.com
 127.0.0.1 wwwpromoter.com
+127.0.0.1 x-traceur.com
 127.0.0.1 x6.yakiuchi.com
 127.0.0.1 xad.com
 127.0.0.1 xapads.com
