@@ -36,6 +36,10 @@
       networking.nftables.tables.egress = {
         family = "inet";
         content = ''
+          # Filled by systemd NFTSet= below
+          set quiet {
+            type cgroupsv2
+          }
           chain output {
             type filter hook output priority filter; policy drop;
             oifname "lo" accept
@@ -43,9 +47,18 @@
             ip daddr { ${set allow4} } accept
             ip6 daddr { ${set allow6} } accept
             meta l4proto ipv6-icmp accept # neighbor discovery
+            socket cgroupv2 level 2 @quiet drop
             limit rate 10/minute log prefix "egress-drop: "
           }
         '';
+      };
+      # determinate-nixd retries a version check and FlakeHub login every 30s with no off switch.
+      # ponytail: reloading the ruleset empties the set; drops log again until nix-daemon restarts.
+      # The build sandbox can't load cgroup matches; the Pi kernel can.
+      networking.nftables.preCheckRuleset = "sed -i '/socket cgroupv2/d' ruleset.conf";
+      systemd.services.nix-daemon = {
+        after = [ "nftables.service" ];
+        serviceConfig.NFTSet = "cgroup:inet:egress:quiet";
       };
       networking.timeServers = [ "time.apple.com" ]; # resolves into 17.0.0.0/8
     };

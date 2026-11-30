@@ -49,6 +49,22 @@ in
           pkgs.emptyFile
         else
           throw "highgarden: mario's home should have rex and the shared nvim, without the dev aspect";
+
+      # Plain HTTP stays on loopback; the LAN only sees Caddy's TLS, from a CA that survives reboots.
+      checks.lan-tls =
+        let
+          cfg = inputs.self.nixosConfigurations.highgarden.config;
+        in
+        if
+          (cfg.services.homebridge.uiSettings.host or null) == "127.0.0.1"
+          && cfg.services.caddy.virtualHosts ? "highgarden.local"
+          && builtins.any (
+            d: d.directory == "/var/lib/caddy"
+          ) cfg.preservation.preserveAt."/persist".directories
+        then
+          pkgs.emptyFile
+        else
+          throw "highgarden: the homebridge UI should sit on loopback behind caddy, with /var/lib/caddy persisted";
     };
 
   den.aspects.highgarden = {
@@ -60,7 +76,12 @@ in
       den.aspects.rex
     ];
     nixos =
-      { lib, pkgs, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
       {
         imports = with inputs.nixos-raspberrypi.nixosModules; [
           inputs.home-manager.nixosModules.home-manager
@@ -122,11 +143,27 @@ in
             group = "homebridge";
             mode = "0700";
           }
+          {
+            directory = "/var/lib/caddy"; # local CA root: devices trust it once
+            user = "caddy";
+            group = "caddy";
+            mode = "0700";
+          }
         ];
         preservation.preserveAt."/persist".users.mario.directories = [
           ".local/state/rex" # host-id, server snapshots
           ".local/state/nvim" # undo, shada
         ];
+
+        services.caddy = {
+          enable = true;
+          globalConfig = "skip_install_trust"; # the system trust store is read-only; clients trust the root
+          virtualHosts."highgarden.local".extraConfig = ''
+            tls internal
+            reverse_proxy 127.0.0.1:${toString config.services.homebridge.uiSettings.port}
+          '';
+        };
+        services.homebridge.uiSettings.host = "127.0.0.1";
       };
   };
 }
