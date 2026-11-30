@@ -12,6 +12,13 @@
 
       networking.networkmanager.enable = true;
       networking.networkmanager.wifi.powersave = false;
+      # Publish <host>.local and resolve other hosts' .local names
+      services.avahi = {
+        enable = true;
+        nssmdns4 = true;
+        publish.enable = true;
+        publish.addresses = true;
+      };
       boot.extraModprobeConfig = "options iwlmvm power_scheme=1"; # Intel firmware: always active
       time.timeZone = "America/New_York";
       i18n.defaultLocale = "en_US.UTF-8";
