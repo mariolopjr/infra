@@ -33,7 +33,10 @@ in
     nixpkgs.config.allowUnfree = true;
     determinateNix = {
       enable = true;
-      customSettings = caches // {
+      customSettings = {
+        # Plain, not extra-*: the linux builder writes plain substituters after extra-* and resets them
+        substituters = shared.substituters;
+        trusted-public-keys = shared.keys;
         trusted-users = [ "@admin" ];
         eval-cores = lib.mkDefault 0;
         use-case-hack = lib.mkDefault false; # store is case-sensitive APFS (installer's --extra-conf)
