@@ -39,9 +39,14 @@ pkgs.stdenv.mkDerivation {
     cp ${closure}/registration rootImage/@nix/nix-path-registration
 
     touch $img
-    faketime -f "1970-01-01 00:00:01" fakeroot mkfs.btrfs -L ${volumeLabel} -U ${uuid} \
-      -r rootImage ${lib.concatMapStringsSep " " (s: "--subvol ${s}") subvols} \
-      --compress zstd:1 --shrink $img
+    export img
+    # chown in the same fakeroot session: the build user owns rootImage and mkfs.btrfs -r copies owners
+    faketime -f "1970-01-01 00:00:01" fakeroot sh -c '
+      chown -R 0:0 rootImage
+      mkfs.btrfs -L ${volumeLabel} -U ${uuid} \
+        -r rootImage ${lib.concatMapStringsSep " " (s: "--subvol ${s}") subvols} \
+        --compress zstd:1 --shrink "$img"
+    '
     btrfs check $img
     ${lib.optionalString compressImage "zstd -v --no-progress $img -o $out"}
   '';

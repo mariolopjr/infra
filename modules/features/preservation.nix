@@ -18,6 +18,8 @@
             {
               file = "/etc/machine-id";
               inInitrd = true;
+              how = "symlink";
+              configureParent = true;
             }
           ]
           # Every host key sshd generates, with its .pub (keygen skips the pair if the private key exists).
@@ -52,8 +54,21 @@
         TIMELINE_CLEANUP = true;
       };
       security.sudo.extraConfig = "Defaults lecture = never";
-      # machine-id is already a bind mount from /persist; commit would fail.
-      systemd.suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
+      # Fresh /persist (SD image) has no machine-id: "uninitialized" makes systemd generate one as
+      # first boot, and commit writes it through to /persist. Existing ids are left as they are.
+      boot.initrd.systemd.tmpfiles.settings.preservation."/sysroot/persist/etc/machine-id".f = {
+        argument = "uninitialized";
+      };
+      systemd.services.systemd-machine-id-commit = {
+        unitConfig.ConditionPathIsMountPoint = [
+          ""
+          "/persist/etc/machine-id"
+        ];
+        serviceConfig.ExecStart = [
+          ""
+          "${config.systemd.package}/bin/systemd-machine-id-setup --commit --root /persist"
+        ];
+      };
 
       # /etc/shadow is ephemeral, so passwords come from a hash the installer writes.
       users.mutableUsers = false;

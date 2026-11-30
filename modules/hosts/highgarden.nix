@@ -103,13 +103,12 @@ in
         systemd.services.expand-root-partition = {
           path = with pkgs; [
             btrfs-progs
-            gawk
             parted
             util-linux
           ];
           script = lib.mkForce ''
             part=$(findmnt -nvo SOURCE /nix)
-            num=$(lsblk -npo MAJ:MIN "$part" | awk -F: '{print $2}')
+            num=$(cat /sys/class/block/''${part##*/}/partition) # lsblk pads MAJ:MIN, sfdisk rejects "2  "
             echo ",+," | sfdisk -N"$num" --no-reread "$(lsblk -npo PKNAME "$part")"
             partprobe
             btrfs filesystem resize max /nix
