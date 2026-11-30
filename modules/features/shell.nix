@@ -72,6 +72,7 @@
         # nix-index ships command-not-found hooks for bash/zsh/fish only; same lookup for nushell.
         programs.nushell.extraConfig = ''
           use ${pkgs.nu_scripts}/share/nu_scripts/aliases/git/git-aliases.nu *
+          source ${./flash-jump.nu}
 
           $env.config.hooks.command_not_found = {|cmd|
             if (which nix-locate | is-empty) { return null }

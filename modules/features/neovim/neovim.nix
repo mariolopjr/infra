@@ -33,7 +33,10 @@
         pkgs.ripgrep # snacks picker
         pkgs.fd
       ];
-      home.sessionVariables.EDITOR = "nvim";
+      home.sessionVariables = {
+        EDITOR = "nvim";
+        VISUAL = "nvim";
+      };
 
       xdg.configFile."nvim/init.lua".source = ./nvim/init.lua;
       xdg.configFile."nvim/lua/config".source = ./nvim/lua/config;

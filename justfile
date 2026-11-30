@@ -16,6 +16,10 @@ check:
 fmt:
     nix fmt
 
+# List apps on this Mac that the flake does not manage
+drift:
+    scripts/drift.sh
+
 # Shellcheck every shell script
 lint:
     git ls-files -co --exclude-standard '*.sh' modules/features/claude/hooks/test-region | xargs shellcheck
