@@ -30,6 +30,11 @@ in
   perSystem =
     { pkgs, ... }:
     {
+      # Upstream nix in nixos-rebuild-ng warns on Determinate-only nix.conf settings
+      packages.nixos-rebuild = pkgs.nixos-rebuild-ng.override {
+        nix = inputs.determinate.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      };
+
       checks.appliance =
         let
           hm = inputs.self.nixosConfigurations.highgarden.config.home-manager.users.mario or null;
@@ -65,6 +70,8 @@ in
         boot.loader.limine.enable = lib.mkForce false; # the Pi firmware boots the kernel directly
         services.fwupd.enable = lib.mkForce false; # no UEFI capsules; metadata fetches are blocked anyway
         security.sudo.wheelNeedsPassword = false; # key-only SSH and no password set on this host
+        # nixos-raspberrypi pins its own nixpkgs, so it never matches home-manager's release
+        home-manager.sharedModules = [ { home.enableNixpkgsReleaseCheck = false; } ];
 
         sdImage = {
           rootVolumeLabel = label;

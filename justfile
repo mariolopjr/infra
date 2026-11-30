@@ -44,7 +44,7 @@ pi-flash device:
 
 # Build highgarden here and switch it over SSH (the Pi has no internet)
 pi-deploy host="highgarden":
-    nixos-rebuild switch --flake .#highgarden --target-host mario@{{ host }} --sudo
+    nix run .#nixos-rebuild -- switch --no-reexec --flake .#highgarden --target-host mario@{{ host }} --sudo
 
 # List files on the tmpfs root that may need an entry in preservation.nix
 ephemeral:
