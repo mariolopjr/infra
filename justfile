@@ -32,19 +32,33 @@ update *inputs:
 
 # Build the installer ISO (aarch64 or x86_64)
 iso arch="x86_64":
-    nix build .#packages.{{ arch }}-linux.iso
+    scripts/with-builder.sh nix build .#packages.{{ arch }}-linux.iso
     ls result/iso
 
-# Build highgarden's SD image and write it to a whole-disk device, eg /dev/disk/by-id/usb-...-0:1
+# Build highgarden's SD image and write it to a whole disk: /dev/diskN on macOS, /dev/disk/by-id/usb-...-0:1 on Linux
 pi-flash device:
-    nix build .#nixosConfigurations.highgarden.config.system.build.sdImage
-    lsblk -o NAME,SIZE,RM,MODEL,LABEL {{ device }}
-    @read -rp "Erase {{ device }}? [y/N] " ok && [ "$ok" = y ]
-    zstdcat result/sd-image/*.img.zst | sudo dd of={{ device }} bs=4M conv=fsync status=progress
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dev={{ quote(device) }} out={{ quote(device) }}
+    if [ "$(uname)" = Darwin ]; then
+        [[ $dev =~ ^/dev/disk[0-9]+$ ]] || { echo "want a whole disk like /dev/disk4" >&2; exit 1; }
+        diskutil info "$dev" | grep -qE 'Removable Media: +Removable|Device Location: +External' ||
+            { echo "$dev is an internal fixed disk, refusing" >&2; exit 1; }
+        diskutil list "$dev"
+        out=/dev/r${dev#/dev/} # raw device skips the buffer cache, much faster
+    else
+        lsblk -o NAME,SIZE,RM,MODEL,LABEL "$dev"
+    fi
+    scripts/with-builder.sh nix build .#nixosConfigurations.highgarden.config.system.build.sdImage
+    read -rp "Erase $dev? [y/N] " ok && [ "$ok" = y ]
+    if [ "$(uname)" = Darwin ]; then diskutil unmountDisk "$dev"; fi
+    # sudo's PATH may pick BSD dd, which lacks conv=fsync
+    nix shell --inputs-from . nixpkgs#zstd -c zstdcat result/sd-image/*.img.zst |
+        sudo "$(command -v dd)" of="$out" bs=4M conv=fsync status=progress
 
 # Build highgarden here and switch it over SSH (the Pi has no internet)
 pi-deploy host="highgarden":
-    nix run .#nixos-rebuild -- switch --no-reexec --flake .#highgarden --target-host mario@{{ host }} --sudo
+    scripts/with-builder.sh nix run .#nixos-rebuild -- switch --no-reexec --flake .#highgarden --target-host mario@{{ host }} --sudo
 
 # List files on the tmpfs root that may need an entry in preservation.nix
 ephemeral:

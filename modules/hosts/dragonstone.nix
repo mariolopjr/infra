@@ -12,7 +12,7 @@
       den.aspects.karabiner
     ];
     darwin =
-      { pkgs, ... }:
+      { pkgs, lib, ... }:
       {
         nixpkgs.hostPlatform = "aarch64-darwin";
         environment.systemPackages = with pkgs; [
@@ -59,6 +59,11 @@
             darwin-builder.memorySize = 12 * 1024;
             darwin-builder.diskSize = 100 * 1024;
           };
+        };
+        # Started on demand by scripts/with-builder.sh instead of holding its RAM all the time
+        launchd.daemons.nixos-vm-based-linux-builder.serviceConfig = {
+          KeepAlive = lib.mkForce false;
+          RunAtLoad = lib.mkForce false;
         };
         services.openssh = {
           enable = true;
