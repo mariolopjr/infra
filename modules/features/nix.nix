@@ -42,5 +42,16 @@ in
         use-case-hack = lib.mkDefault false; # store is case-sensitive APFS (installer's --extra-conf)
       };
     };
+    # nix.gc needs nix.enable, which determinate turns off; same 14d window as nh clean on nixos
+    launchd.daemons.nix-gc = {
+      command = "/nix/var/nix/profiles/default/bin/nix-collect-garbage --delete-older-than 14d";
+      serviceConfig.StartCalendarInterval = [
+        {
+          Weekday = 0;
+          Hour = 3;
+          Minute = 0;
+        }
+      ];
+    };
   };
 }

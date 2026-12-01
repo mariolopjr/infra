@@ -15,6 +15,8 @@
       { pkgs, lib, ... }:
       {
         nixpkgs.hostPlatform = "aarch64-darwin";
+        # One subagent per performance core: several sessions run at once on this M1 Pro
+        home-manager.users.mario.claude.settings.env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "8";
         environment.systemPackages = with pkgs; [
           container
           discord

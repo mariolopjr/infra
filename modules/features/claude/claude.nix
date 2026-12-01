@@ -90,7 +90,7 @@
           outputStyle = "Concise";
           tui = "fullscreen";
           promptCacheTtl = "1h";
-          cleanupPeriodDays = 365;
+          cleanupPeriodDays = 30;
           autoCompactWindow = 300000;
           crossSessionInbound = "hold";
           preferredNotifChannel = "notifications_disabled";
