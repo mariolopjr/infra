@@ -10,49 +10,74 @@ count=$(cat "$state/count" 2>/dev/null || echo 0)
 casks=$(grep -cs . "$state/casks")
 inputs=$(grep -cs . "$state/inputs")
 total=$((count + ${casks:-0}))
+muted="size=11 color=#6e6e73,#98989d"
+mono="font=Menlo size=12"
+open="bash=/usr/bin/open terminal=false param1"
 check="bash=/bin/launchctl param1=kickstart param2=gui/$(id -u)/org.nix-community.home.infra-update terminal=false refresh=true"
+# Inputs alone count too: a lock change with no package change here can still reach other hosts.
+pending=$([[ $status == ok ]] && ((total + ${inputs:-0} > 0)) && echo 1)
 
 case $status in
-checking) echo "| sfimage=arrow.triangle.2.circlepath" ;;
-error*) echo "| sfimage=exclamationmark.triangle" ;;
-*) if ((total > 0)); then echo "$total | sfimage=shippingbox"; else echo "| sfimage=checkmark.circle"; fi ;;
+checking) echo "| sfimage=arrow.triangle.2.circlepath sfsize=14" ;;
+updating) echo "| sfimage=terminal sfsize=14" ;;
+error*) echo "| sfimage=exclamationmark.triangle.fill sfcolor=#ff9f0a sfsize=14" ;;
+*) if [[ $pending ]]; then echo "$total | sfimage=shippingbox.fill sfsize=14"; else echo "| sfimage=shippingbox sfsize=14"; fi ;;
 esac
 echo ---
 
 case $status in
 checking) echo "Checking for updates… | sfimage=arrow.triangle.2.circlepath" ;;
-error*) echo "Last check failed | sfimage=exclamationmark.triangle sfcolor=#FF9F0A" ;;
+updating) echo "Updating in Terminal… | sfimage=terminal" ;;
+error*) echo "Last check failed | sfimage=exclamationmark.triangle.fill sfcolor=#ff9f0a" ;;
 "") echo "Not checked yet" ;;
-*) if ((total + ${inputs:-0} > 0)); then echo "$total updates"; else echo "Up to date | sfimage=checkmark.circle"; fi ;;
+*) if [[ $pending ]]; then echo "$total updates ready | sfimage=shippingbox.fill sfcolor=#0a84ff"; else echo "Up to date | sfimage=checkmark.circle"; fi ;;
 esac
-[[ -n $status ]] && echo "Checked $(/usr/bin/stat -f '%Sm' -t '%a %H:%M' "$state/status") | size=11 color=#8E8E93,#98989D"
-
-# Inputs alone count too: a lock change with no package change here can still reach other hosts.
-if [[ $status == ok ]] && ((total + ${inputs:-0} > 0)); then
-  ((inputs > 0)) && echo "Inputs ($inputs) | sfimage=link"
-  while read -r name old new url; do
-    line="--$name  $old → $new | font=Menlo size=12"
-    [[ $url != - ]] && line+=" href=$url"
-    echo "$line"
-  done <"$state/inputs"
-
-  ((count > 0)) && echo "Packages ($count) | sfimage=shippingbox"
-  for kind in "U:Updated:arrow.up.circle" "D:Downgraded:arrow.down.circle" "C:Changed:arrow.left.arrow.right.circle" \
-    "A:Added:plus.circle" "R:Removed:minus.circle"; do
-    IFS=: read -r tag title icon <<<"$kind"
-    lines=$(grep "^\[$tag" "$state/diff" | sed -E 's/^\[..\] +#[0-9]+ +//; s/ -> / → /g')
-    [[ -n $lines ]] || continue
-    echo "--$title ($(grep -c . <<<"$lines")) | sfimage=$icon"
-    while read -r l; do echo "----$l | font=Menlo size=12"; done <<<"$lines"
-  done
-  if ((${casks:-0} > 0)); then
-    echo "Casks ($casks) | sfimage=macwindow"
-    while read -r name old new; do echo "--$name  $old → $new | font=Menlo size=12"; done <"$state/casks"
-  fi
-  grep '^Closure size' "$state/diff" | sed -E 's/^Closure size: //; s/^/Closure: /; s/$/ | size=11/'
-  echo ---
-  echo "Update now… | sfimage=arrow.down.circle bash=@apply@ terminal=true refresh=true"
+if [[ -n $status ]]; then
+  closure=$(sed -nE 's/^Closure size: ([0-9]+) -> ([0-9]+) \(([0-9]+) paths added, ([0-9]+) paths removed, delta [^,]*, disk usage ([^)]*)\)\.$/\1 → \2 paths · +\3 −\4 · \5/p' "$state/diff" 2>/dev/null)
+  echo "Checked $(/usr/bin/stat -f '%Sm' -t '%a %H:%M' "$state/status")${closure:+ · ${closure##* · }} | $muted"
 fi
 echo ---
-[[ $status == checking ]] || echo "Check now | sfimage=arrow.clockwise $check"
-if [[ $status == error* ]]; then echo "Open log | bash=/usr/bin/open param1=$state/log terminal=false"; fi
+
+[[ $pending ]] && echo "Update now… | sfimage=arrow.down.circle bash=@apply@ terminal=true refresh=true shortcut=CMD+OPTION+U"
+if [[ $status != checking && $status != updating ]]; then
+  echo "Check now | sfimage=arrow.clockwise $check"
+  echo "Open check log | sfimage=doc.text alternate=true $open=$state/log"
+fi
+
+if [[ $pending ]]; then
+  echo ---
+  if ((inputs > 0)); then
+    echo "Inputs | sfimage=point.3.connected.trianglepath.dotted badge=$inputs"
+    while read -r name old new url; do
+      line=$(printf -- '--%-20s %s → %s | %s' "$name" "$old" "$new" "$mono")
+      [[ $url != - ]] && line+=" sfimage=arrow.up.forward.square href=$url tooltip=Open GitHub compare"
+      echo "$line"
+    done <"$state/inputs"
+  fi
+
+  if ((count > 0)); then
+    echo "Packages | sfimage=shippingbox badge=$count"
+    sep=
+    for kind in "U:Updated:arrow.up.circle:#0a84ff" "D:Downgraded:arrow.down.circle:#ff9f0a" \
+      "C:Changed:arrow.left.arrow.right.circle:#8e8e93" "A:Added:plus.circle:#30d158" "R:Removed:minus.circle:#ff453a"; do
+      IFS=: read -r tag title icon color <<<"$kind"
+      lines=$(grep "^\[$tag" "$state/diff" | sed -E 's/^\[..\] +#[0-9]+ +//; s/ -> / → /g')
+      [[ -n $lines ]] || continue
+      [[ $sep ]] && echo -----
+      sep=1
+      echo "--$title $(grep -c . <<<"$lines") | $muted"
+      while read -r l; do echo "--$l | $mono sfimage=$icon sfcolor=$color"; done <<<"$lines"
+    done
+    echo -----
+    [[ $closure ]] && echo "--Closure $closure | $muted"
+    echo "--Raw nvd diff | sfimage=doc.plaintext $open=$state/diff"
+  fi
+
+  if ((${casks:-0} > 0)); then
+    echo "Casks | sfimage=macwindow badge=$casks"
+    while read -r name old new; do
+      printf -- '--%-20s %s → %s | %s sfimage=arrow.up.circle sfcolor=#0a84ff\n' "$name" "$old" "$new" "$mono"
+    done <"$state/casks"
+  fi
+fi
+true

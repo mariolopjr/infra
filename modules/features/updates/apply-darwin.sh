@@ -8,6 +8,10 @@ cd "$state/repo"
   echo "No finished check: run Check now first." >&2
   exit 1
 }
+# The menu shows "updating" until the re-check at the end replaces it.
+mark() { echo "$1" >"$state/status" && open -g "swiftbar://refreshplugin?name=infra" || true; }
+mark updating
+trap '[[ $(<"$state/status") == updating ]] && mark "error: update failed, see its terminal"' EXIT
 
 if ! git diff --quiet; then
   git commit --quiet -am "chore(flake): update flake.lock"
@@ -26,4 +30,5 @@ if [[ $(git -C "$infra" branch --show-current) == main ]]; then
 else
   echo "$infra is not on main, left as is"
 fi
+mark checking
 launchctl kickstart "gui/$(id -u)/org.nix-community.home.infra-update"
