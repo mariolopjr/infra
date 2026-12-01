@@ -58,8 +58,9 @@
       };
     };
 
-  # macOS: a launchd agent updates main's flake inputs in a private clone, builds and diffs, and a
-  # SwiftBar menu lists the input and package changes. Update commits the lock to main and switches.
+  # macOS: a launchd agent catches ~/.config/infra's main up with origin, updates the flake inputs in
+  # a worktree of it, builds and diffs, and a SwiftBar menu lists the changes. Update commits the
+  # lock, switches, then fast-forwards main to it and pushes.
   den.aspects.workstation.provides.to-users.homeManager =
     {
       config,
@@ -73,9 +74,15 @@
         runtimeInputs = [ pkgs.jq ];
         text = builtins.readFile ./lock-diff.sh;
       };
+      pickBase = pkgs.writeShellApplication {
+        name = "pick-base";
+        runtimeInputs = [ pkgs.git ];
+        text = builtins.readFile ./pick-base.sh;
+      };
       check = pkgs.writeShellApplication {
         name = "infra-update";
         runtimeInputs = with pkgs; [
+          pickBase
           coreutils
           curl
           git
@@ -104,7 +111,10 @@
         config = {
           ProgramArguments = [ (lib.getExe check) ];
           # The system's nix and darwin-rebuild, not nixpkgs ones
-          EnvironmentVariables.PATH = "/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin";
+          EnvironmentVariables = {
+            PATH = "/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin";
+            GIT_SSH_COMMAND = "/usr/bin/ssh"; # fetches origin over SSH; Apple's ssh reads the keychain
+          };
           # Upstream moves every hour, so each run downloads: a few times a day is enough
           StartInterval = 6 * 3600;
           RunAtLoad = true;

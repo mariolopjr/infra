@@ -9,13 +9,14 @@ status=$(cat "$state/status" 2>/dev/null)
 count=$(cat "$state/count" 2>/dev/null || echo 0)
 casks=$(grep -cs . "$state/casks")
 inputs=$(grep -cs . "$state/inputs")
+commits=$(grep -cs . "$state/commits")
 total=$((count + ${casks:-0}))
 muted="size=11 color=#6e6e73,#98989d"
 mono="font=Menlo size=12"
 open="bash=/usr/bin/open terminal=false param1"
 check="bash=/bin/launchctl param1=kickstart param2=gui/$(id -u)/org.nix-community.home.infra-update terminal=false refresh=true"
-# Inputs alone count too: a lock change with no package change here can still reach other hosts.
-pending=$([[ $status == ok ]] && ((total + ${inputs:-0} > 0)) && echo 1)
+# Inputs and commits alone count too: they can change other hosts without changing this one.
+pending=$([[ $status == ok ]] && ((total + ${inputs:-0} + ${commits:-0} > 0)) && echo 1)
 
 case $status in
 checking) echo "| sfimage=arrow.triangle.2.circlepath sfsize=14" ;;
@@ -46,11 +47,23 @@ fi
 
 if [[ $pending ]]; then
   echo ---
+  if ((commits > 0)); then
+    echo "Commits | sfimage=arrow.triangle.branch badge=$commits"
+    while read -r dir sha subject; do
+      # Unpushed commits have no GitHub page yet
+      if [[ $dir == ↓ ]]; then
+        link="tooltip=\"From origin/main\" href=https://github.com/mariolopjr/infra/commit/$sha"
+      else
+        link='tooltip="Local, pushed by Update"'
+      fi
+      echo "--$dir $sha  ${subject//|/¦} | $mono length=70 $link"
+    done <"$state/commits"
+  fi
   if ((inputs > 0)); then
     echo "Inputs | sfimage=point.3.connected.trianglepath.dotted badge=$inputs"
     while read -r name old new url; do
       line=$(printf -- '--%-20s %s → %s | %s' "$name" "$old" "$new" "$mono")
-      [[ $url != - ]] && line+=" sfimage=arrow.up.forward.square href=$url tooltip=Open GitHub compare"
+      [[ $url != - ]] && line+=" sfimage=arrow.up.forward.square href=$url tooltip=\"Open GitHub compare\""
       echo "$line"
     done <"$state/inputs"
   fi
