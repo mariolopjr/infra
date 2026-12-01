@@ -48,8 +48,8 @@ echo ---
 [[ $pending ]] && echo "Update now… | sfimage=arrow.down.circle bash=@term@ param1=Update param2=@apply@ terminal=false refresh=true shortcut=CMD+OPTION+U"
 if [[ $status != checking && $status != updating ]]; then
   echo "Check now | sfimage=arrow.clockwise $check"
-  # Follows the log; Ctrl-C stops following, q quits
-  echo "Open check log | sfimage=doc.text alternate=true bash=@term@ param1=Log param2=/usr/bin/less param3=-R param4=+F param5=$state/log terminal=false"
+  # Opens at the end; F follows new lines. Not +F: it left less stuck on "Waiting for data" in a Rex tab
+  echo "Open check log | sfimage=doc.text alternate=true bash=@term@ param1=Log param2=/usr/bin/less param3=-R param4=+G param5=$state/log terminal=false"
 fi
 
 if [[ $pending ]]; then
