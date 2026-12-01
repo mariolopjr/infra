@@ -13,7 +13,7 @@
           # highgarden's own nixpkgs can lag behind the version the nushell integration needs
           enableNushellIntegration = lib.versionAtLeast pkgs.fzf.version "0.73.0";
         };
-        programs.bottom.enable = true;
+        programs.btop.enable = true;
         programs.carapace.enable = true;
         # macOS: Apple's launchd ssh-agent and /usr/bin/ssh are able to UseKeychain.
         # Linux: pam_ssh_add, see desktop.nix.
