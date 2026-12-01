@@ -57,4 +57,81 @@
         ];
       };
     };
+
+  # macOS: a launchd agent updates main's flake inputs in a private clone, builds and diffs, and a
+  # SwiftBar menu lists the input and package changes. Update commits the lock to main and switches.
+  den.aspects.workstation.provides.to-users.homeManager =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      lockDiff = pkgs.writeShellApplication {
+        name = "lock-diff";
+        runtimeInputs = [ pkgs.jq ];
+        text = builtins.readFile ./lock-diff.sh;
+      };
+      check = pkgs.writeShellApplication {
+        name = "infra-update";
+        runtimeInputs = with pkgs; [
+          coreutils
+          curl
+          git
+          gnugrep
+          jq
+          lockDiff
+          nvd
+        ];
+        text = builtins.readFile ./check-darwin.sh;
+      };
+      apply = pkgs.writeShellApplication {
+        name = "infra-apply";
+        runtimeInputs = [ pkgs.git ];
+        text = builtins.readFile ./apply-darwin.sh;
+      };
+      log = "${config.xdg.cacheHome}/infra-update/log";
+    in
+    lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+      home.packages = [
+        pkgs.swiftbar
+        apply
+        check
+      ];
+      launchd.agents.infra-update = {
+        enable = true;
+        config = {
+          ProgramArguments = [ (lib.getExe check) ];
+          # The system's nix and darwin-rebuild, not nixpkgs ones
+          EnvironmentVariables.PATH = "/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin";
+          # Upstream moves every hour, so each run downloads: a few times a day is enough
+          StartInterval = 6 * 3600;
+          RunAtLoad = true;
+          ProcessType = "Background";
+          LowPriorityIO = true;
+          Nice = 19;
+          StandardOutPath = log;
+          StandardErrorPath = log;
+        };
+      };
+      launchd.agents.swiftbar = {
+        enable = true;
+        config = {
+          ProgramArguments = [
+            "/usr/bin/open"
+            "-a"
+            "${pkgs.swiftbar}/Applications/SwiftBar.app"
+          ];
+          RunAtLoad = true;
+        };
+      };
+      xdg.configFile."swiftbar/infra.1m.sh".source = pkgs.writeShellScript "infra.1m.sh" (
+        builtins.replaceStrings [ "@apply@" ] [ (lib.getExe apply) ] (builtins.readFile ./plugin.sh)
+      );
+      targets.darwin.defaults."com.ameba.SwiftBar" = {
+        PluginDirectory = "${config.xdg.configHome}/swiftbar";
+        SUEnableAutomaticChecks = false; # Nix controls when to update
+      };
+    };
 }
