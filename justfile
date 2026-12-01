@@ -80,6 +80,14 @@ vm-ssh:
 test-git-sign:
     modules/features/git/git-ssh-sign-test.sh
 
+# Check lock-diff lists only the changed root inputs
+test-lock-diff:
+    modules/features/updates/lock-diff-test.sh
+
+# Check pick-base builds on main or origin/main, whichever is ahead, and refuses diverged history
+test-pick-base:
+    modules/features/updates/pick-base-test.sh
+
 # Headless check that the Neovim config wires up its plugins and keymaps
 test-nvim:
     #!/usr/bin/env bash
