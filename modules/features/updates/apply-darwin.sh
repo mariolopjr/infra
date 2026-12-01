@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Commits infra-update's flake.lock to main and switches this Mac to it. Runs in a terminal for sudo.
+# Commits infra-update's flake.lock, switches this Mac to it, then pushes it to main. Runs in a terminal for sudo.
 set -euo pipefail
 state=${XDG_CACHE_HOME:-$HOME/.cache}/infra-update
 infra=$HOME/.config/infra
@@ -13,14 +13,16 @@ mark() { echo "$1" >"$state/status" && open -g "swiftbar://refreshplugin?name=in
 mark updating
 trap '[[ $(<"$state/status") == updating ]] && mark "error: update failed, see its terminal"' EXIT
 
-if ! git diff --quiet; then
-  git commit --quiet -am "chore(flake): update flake.lock"
+# Commit, switch, and push only a lock that switched. A failed run leaves the commit in the clone,
+# which the next check resets to main.
+git diff --quiet || git commit --quiet -am "chore(flake): update flake.lock"
+sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
+if [[ $(git rev-parse HEAD) != $(git rev-parse origin/main) ]]; then
   git push "$(git -C "$infra" remote get-url --push origin)" HEAD:main || {
-    echo "main moved since the check: run Check now, then Update." >&2
+    echo "Switched, but main moved since the check, so the lock was not pushed: run Check now, then Update." >&2
     exit 1
   }
 fi
-sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
 # The switch installs missing casks but upgrades none
 /opt/homebrew/bin/brew upgrade --cask
 
