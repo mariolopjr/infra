@@ -22,15 +22,17 @@ in
     ];
 
     homeManager =
-      { lib, ... }:
+      { lib, pkgs, ... }:
       {
         # git gpg.ssh.allowedSignersFile
         home.file.".ssh/allowed_signers".text = lib.concatMapStrings (k: "* ${k}\n") signingKeys;
-        # Intermediate build artifacts per workspace under ~/.cargo
-        home.file.".cargo/config.toml".text = ''
-          [build]
-          build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"
-        '';
+        # Linux only: ~/.cargo is on @cache. macOS keeps build artifacts in ./target
+        home.file.".cargo/config.toml" = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+          text = ''
+            [build]
+            build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"
+          '';
+        };
         programs.nushell.shellAliases.rebuild = "just -f ~/.config/infra/justfile rebuild";
       };
   };
