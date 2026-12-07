@@ -62,7 +62,8 @@ pi-deploy host="highgarden":
 
 # Switch winterfell to this checkout: evaluates here, builds on winterfell
 deploy host="winterfell.local":
-    nix run .#nixos-rebuild -- switch --no-reexec --flake .#winterfell --build-host mario@{{ host }} --target-host mario@{{ host }} --elevate sudo --ask-elevate-password
+    @timeout 10 ssh -o BatchMode=yes -o ConnectTimeout=5 mario@{{ host }} true || { echo "{{ host }} unreachable" >&2; exit 1; } # ConnectTimeout skips name lookup, which can hang on .local
+    NIX_SSHOPTS="-o ConnectTimeout=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=3" nix run .#nixos-rebuild -- switch --no-reexec --flake .#winterfell --build-host mario@{{ host }} --target-host mario@{{ host }} --elevate sudo --ask-elevate-password
 
 # List files on the tmpfs root that may need an entry in preservation.nix
 ephemeral:
