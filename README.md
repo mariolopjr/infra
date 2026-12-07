@@ -19,13 +19,15 @@ After adding, changing, or removing an input, run `nix run .#write-flake` to reg
 
 ### winterfell gaming
 
-For some games, the game renders on the iGPU. To fix that, use the following Steam launch options to force the game to render on the RTX 5080 through PRIME offload. Steam launch options:
+winterfell is a Steam Remote Play host. `steam-headless` (user service, up at boot without a login) runs Steam's game mode in a display-less gamescope on the RTX 5080. The monitor shows only the password greeter. A local desktop login stops the service; `systemctl --user start steam-headless` restarts it. Every game gets the PRIME offload variables and MangoHud, so no launch options are needed. MangoHud starts hidden: `Shift_R+F12` toggles it, `Shift_R+F10` cycles presets.
 
-```
-nvidia-offload mangohud %command%
-```
+Pair Remote Play clients and sign in to Steam once from a local desktop login: the headless session has no screen for the PIN or login prompts.
 
-MangoHud opens on the full preset and shows only the 5080. `Shift_R+F12` toggles the HUD, `Shift_R+F10` cycles presets.
+#### Remote reboots
+
+Every boot waits for the LUKS passphrase, at the keyboard or over SSH in the initrd: `ssh -p 2222 root@<ip>`, then `systemd-tty-ask-password-agent`. Wired network only, use a DHCP reservation (no `.local` that early).
+
+One-time setup: rebuild twice (the second puts the initrd SSH key on `/boot`) with `rebuild; rebuild`, and turn on Wake-on-LAN and power-on after AC loss in the firmware.
 
 ## Layout
 

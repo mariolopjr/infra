@@ -3,12 +3,35 @@
 # installs and updates stay out of the snapper-snapshotted /persist. Second library: /data/games.
 {
   den.aspects.gaming.nixos =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       programs.steam = {
         enable = true;
         extraCompatPackages = [ pkgs.proton-ge-bin ];
         localNetworkGameTransfers.openFirewall = true;
+        remotePlay.openFirewall = true;
+      };
+
+      # Remote Play host: Steam's game mode UI in a display-less gamescope, up at boot without a
+      # login (linger, from rex) so the monitor keeps the password greeter. A local desktop login
+      # stops it (one Steam per user); `systemctl --user start steam-headless` brings it back.
+      systemd.user.services.steam-headless = {
+        description = "Steam game mode in headless gamescope for Remote Play";
+        wantedBy = [ "default.target" ];
+        conflicts = [ "graphical-session.target" ];
+        unitConfig.ConditionUser = "mario";
+        environment.MANGOHUD = "1"; # hidden until Shift_R+F12, see MangoHud.conf
+        serviceConfig = {
+          Restart = "on-failure";
+          RestartSec = 5;
+          # Fixed output size: Remote Play clients scale it. Tune to the main client's screen.
+          ExecStart = "/run/wrappers/bin/gamescope --backend headless -W 3840 -H 2160 -r 120 -e -- ${config.programs.steam.package}/bin/steam -gamepadui";
+        };
       };
       programs.gamemode.enable = true; # launch option: gamemoderun %command%
       programs.gamescope = {
@@ -16,7 +39,6 @@
         capSysNice = true;
       };
 
-      # launch option: mangohud %command%
       environment.systemPackages = [ pkgs.mangohud ];
 
       disko.devices.disk.main.content.partitions.root.content.content.subvolumes."@games" = {
@@ -58,8 +80,9 @@
             };
           });
 
-      # Ensure only the RTX 5080 displays
+      # Ensure only the RTX 5080 displays. Hidden at start, Shift_R+F12 toggles it.
       home-manager.users.mario.xdg.configFile."MangoHud/MangoHud.conf".text = ''
+        no_display
         preset=4,-1,0,1,2,3
         pci_dev=0000:01:00.0
         gpu_text=RTX 5080

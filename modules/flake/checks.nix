@@ -27,6 +27,18 @@
               msg = "steam (client and default library) needs @games at ~/.local/share/Steam, not on /persist";
             }
             {
+              # Streaming hosts reboot remotely: LUKS unlocks only over initrd SSH, never the TPM.
+              ok =
+                !cfg.programs.steam.enable
+                || (
+                  cfg.boot.initrd.network.ssh.enable
+                  && !lib.any (d: lib.any (lib.hasPrefix "tpm2-") d.crypttabExtraOpts) (
+                    lib.attrValues cfg.boot.initrd.luks.devices
+                  )
+                );
+              msg = "steam hosts unlock LUKS over initrd SSH only, without TPM2";
+            }
+            {
               # /home is tmpfs too
               ok = !(cfg.fileSystems ? "/home");
               msg = "/home is a disk mount, not part of the tmpfs root";
