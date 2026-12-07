@@ -12,10 +12,7 @@
     };
     den.url = "github:denful/den/latest";
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
-    devenv = {
-      url = "github:cachix/devenv";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    devenv.url = "github:cachix/devenv";
     devenv-root = {
       url = "file+file:///dev/null";
       flake = false;
