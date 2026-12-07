@@ -60,6 +60,10 @@ pi-flash device:
 pi-deploy host="highgarden":
     scripts/with-builder.sh nix run .#nixos-rebuild -- switch --no-reexec --flake .#highgarden --target-host mario@{{ host }} --sudo
 
+# Switch winterfell to this checkout: evaluates here, builds on winterfell
+deploy host="winterfell.local":
+    nix run .#nixos-rebuild -- switch --no-reexec --flake .#winterfell --build-host mario@{{ host }} --target-host mario@{{ host }} --elevate sudo --ask-elevate-password
+
 # List files on the tmpfs root that may need an entry in preservation.nix
 ephemeral:
     scripts/ephemeral.sh
