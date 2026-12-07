@@ -19,18 +19,37 @@
 
       # Remote Play host: Steam's game mode UI in a display-less gamescope, up at boot without a
       # login (linger, from rex) so the monitor keeps the password greeter. A local desktop login
-      # stops it (one Steam per user); `systemctl --user start steam-headless` brings it back.
+      # stops it (one Steam per user) and logging out starts it again.
       systemd.user.services.steam-headless = {
         description = "Steam game mode in headless gamescope for Remote Play";
         wantedBy = [ "default.target" ];
         conflicts = [ "graphical-session.target" ];
         unitConfig.ConditionUser = "mario";
-        environment.MANGOHUD = "1"; # hidden until Shift_R+F12, see MangoHud.conf
+        environment = {
+          MANGOHUD = "1"; # hidden until Shift_R+F12, see MangoHud.conf
+          # Steam's runtime imports GBM backends from here; it misses NixOS's path on its own,
+          # and Remote Play capture then fails with "Couldn't create GBM device"
+          GBM_BACKENDS_PATH = "/run/opengl-driver/lib/gbm";
+        };
         serviceConfig = {
           Restart = "on-failure";
           RestartSec = 5;
           # Fixed output size: Remote Play clients scale it. Tune to the main client's screen.
           ExecStart = "/run/wrappers/bin/gamescope --backend headless -W 3840 -H 2160 -r 120 -e -- ${config.programs.steam.package}/bin/steam -gamepadui";
+        };
+      };
+      # Stops with the desktop session; its stop action brings the headless Steam back
+      systemd.user.services.steam-headless-resume = {
+        description = "Restart headless Steam after a desktop logout";
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        unitConfig.ConditionUser = "mario";
+        restartIfChanged = false; # a deploy restart would run ExecStop and end a desk session
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${pkgs.coreutils}/bin/true";
+          ExecStop = "${pkgs.systemd}/bin/systemctl --user start --no-block steam-headless.service";
         };
       };
       programs.gamemode.enable = true; # launch option: gamemoderun %command%

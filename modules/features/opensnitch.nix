@@ -1,7 +1,7 @@
 # OpenSnitch: per-process application firewall (eBPF + nftables).
 # Rules in services.opensnitch.rules are symlinked into /var/lib/opensnitch/rules each start.
 _: {
-  den.aspects.desktop.nixos =
+  den.aspects.workstation.nixos =
     { lib, pkgs, ... }:
     {
       imports = [
