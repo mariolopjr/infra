@@ -2,7 +2,7 @@
 # Pin Rex.app to the newest DMG in its Sparkle appcast. The DMG has no stable channel URL,
 # so a flake input can't follow it.
 set -euo pipefail
-feed=${1:-https://blob.superlogical.com/public/rex-app/preview-arm64/appcast.xml}
+feed=${1:-https://blob.superlogical.com/public/rex-app/stable-arm64/appcast.xml}
 out=${2:-modules/features/rex/app.json}
 
 url=$(curl -fsSL "$feed" | grep -o 'enclosure url="[^"]*"' | cut -d'"' -f2 | sort -V | tail -1)

@@ -48,7 +48,7 @@
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
     preservation.url = "github:nix-community/preservation";
     rex = {
-      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
