@@ -41,10 +41,13 @@ rex=modules/features/rex/app.json
 old=$(git show "$base:$rex" | jq -r .version)
 new=$(jq -r .version "$rex")
 [[ $old == "$new" ]] || echo "rex.app $old $new -" >>"$state/inputs.tmp"
+# Every input at its new version, for the menu when nothing changed: against an empty lock each one is new
+lock-diff <(echo '{"root": "root", "nodes": {"root": {"inputs": {}}}}') flake.lock >"$state/all-inputs.tmp"
+echo "rex.app - $new -" >>"$state/all-inputs.tmp"
 nvd diff /run/current-system "$state/system" >"$state/diff.tmp"
 grep -c '^\[' "$state/diff.tmp" >"$state/count.tmp" || true
 # Against the running system's taps: a tap bumped by this lock shows after the switch, and apply upgrades it anyway.
 brew outdated --cask --json=v2 | jq -r '.casks[] | "\(.name) \(.installed_versions[0]) \(.current_version)"' >"$state/casks.tmp"
-for f in commits inputs diff count casks; do mv "$state/$f.tmp" "$state/$f"; done
+for f in commits inputs all-inputs diff count casks; do mv "$state/$f.tmp" "$state/$f"; done
 echo "$base" >"$state/base"
 status ok

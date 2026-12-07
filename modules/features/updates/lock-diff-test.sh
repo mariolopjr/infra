@@ -31,4 +31,11 @@ nixpkgs aaaaaaa ccccccc https://github.com/NixOS/nixpkgs/compare/aaaaaaaaaa...cc
 jq '.nodes.root.inputs.extra = "extra" | .nodes.extra = {locked: {type: "github", owner: "o", repo: "r", rev: "1234567890"}}' \
   "$dir/new" >"$dir/new2"
 "$(dirname "$0")/lock-diff.sh" "$dir/new" "$dir/new2" | grep -qx 'extra - 1234567 https://github.com/o/r/commit/1234567890'
+
+# Against an empty lock every input is new: check-darwin.sh lists all inputs this way.
+echo '{"root": "root", "nodes": {"root": {"inputs": {}}}}' >"$dir/empty"
+[[ $("$(dirname "$0")/lock-diff.sh" "$dir/empty" "$dir/new" | wc -l) -eq 4 ]] || {
+  echo "empty lock: want all 4 inputs" >&2
+  exit 1
+}
 echo ok

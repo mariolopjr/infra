@@ -99,5 +99,13 @@ if [[ $pending ]]; then
       printf -- '--%-20s %s → %s | %s sfimage=arrow.up.circle sfcolor=#0a84ff\n' "$name" "$old" "$new" "$mono"
     done <"$state/casks"
   fi
+elif [[ -s $state/all-inputs ]]; then
+  echo ---
+  echo "Inputs | sfimage=point.3.connected.trianglepath.dotted badge=$(grep -c . "$state/all-inputs")"
+  while read -r name _ rev url; do
+    line=$(printf -- '--%-20s %s | %s' "$name" "$rev" "$mono")
+    [[ $url != - ]] && line+=" sfimage=arrow.up.forward.square href=$url tooltip=\"Open GitHub commit\""
+    echo "$line"
+  done <"$state/all-inputs"
 fi
 true
