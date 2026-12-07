@@ -1,6 +1,6 @@
 {
   den.default.nixos =
-    { pkgs, ... }:
+    { options, pkgs, ... }:
     {
       boot.loader.limine = {
         enable = true;
@@ -16,9 +16,22 @@
       services.avahi = {
         enable = true;
         nssmdns4 = true;
-        publish.enable = true;
-        publish.addresses = true;
-      };
+      }
+      # highgarden's nixpkgs (nixos-raspberrypi's pin) predates avahi's `settings`
+      // (
+        if options.services.avahi ? settings then
+          {
+            settings.publish = {
+              disable-publishing = false;
+              publish-addresses = true;
+            };
+          }
+        else
+          {
+            publish.enable = true;
+            publish.addresses = true;
+          }
+      );
       boot.extraModprobeConfig = "options iwlmvm power_scheme=1"; # Intel firmware: always active
       time.timeZone = "America/New_York";
       i18n.defaultLocale = "en_US.UTF-8";
