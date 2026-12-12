@@ -91,7 +91,6 @@
           tui = "fullscreen";
           promptCacheTtl = "1h";
           cleanupPeriodDays = 30;
-          autoCompactWindow = 300000;
           crossSessionInbound = "hold";
           preferredNotifChannel = "notifications_disabled";
           permissions = {
