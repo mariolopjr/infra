@@ -82,6 +82,10 @@
       checks =
         lib.mapAttrs' (n: c: lib.nameValuePair "host-${n}" (check n c)) hosts
         // lib.mapAttrs' (n: c: lib.nameValuePair "claude-${n}" (claudeCheck n c)) claudeHosts
+        # `just build` and CI: each host's full system, on the platform that builds it
+        // lib.mapAttrs' (n: c: lib.nameValuePair "system-${n}" c.config.system.build.toplevel) (
+          ofSystem (inputs.self.nixosConfigurations // inputs.self.darwinConfigurations)
+        )
         // {
           # The shared nvim config starts offline with only the shared nixpkgs plugins, and
           # the IDE layer on top with its own.

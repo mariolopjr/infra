@@ -13,6 +13,11 @@ check:
     @mkdir -p .devenv && printf %s "$PWD" > .devenv/root
     nix flake check --no-build --all-systems --override-input devenv-root "file+file://$PWD/.devenv/root"
 
+# Build every check, host systems included, for this machine's platform. CI builds the others
+build:
+    @mkdir -p .devenv && printf %s "$PWD" > .devenv/root
+    nix flake check --override-input devenv-root "file+file://$PWD/.devenv/root"
+
 fmt:
     nix fmt
 
