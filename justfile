@@ -60,26 +60,9 @@ pi-flash device:
 pi-deploy host="highgarden":
     scripts/with-builder.sh nix run .#nixos-rebuild -- switch --no-reexec --flake .#highgarden --target-host mario@{{ host }} --sudo
 
-# Switch winterfell to this checkout: evaluates here, builds on winterfell
-deploy host="winterfell.local":
-    @timeout 10 ssh -o BatchMode=yes -o ConnectTimeout=5 mario@{{ host }} true || { echo "{{ host }} unreachable" >&2; exit 1; } # ConnectTimeout skips name lookup, which can hang on .local
-    NIX_SSHOPTS="-o ConnectTimeout=5 -o ServerAliveInterval=15 -o ServerAliveCountMax=3" nix run .#nixos-rebuild -- switch --no-reexec --flake .#winterfell --build-host mario@{{ host }} --target-host mario@{{ host }} --elevate sudo --ask-elevate-password
-
 # List files on the tmpfs root that may need an entry in preservation.nix
 ephemeral:
     scripts/ephemeral.sh
-
-# Run the e2e VM: install (boot ISO), boot (installed disks), or reset (delete disks)
-vm mode="install":
-    nix run .#e2e -- {{ mode }}
-
-# Serve this machine's store and this repo to the e2e VM
-vm-cache *dir:
-    scripts/vm-cache.sh {{ dir }}
-
-# SSH into the running e2e VM
-vm-ssh:
-    ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null mario@localhost
 
 # Check git-ssh-sign recovers the live agent from a stale SSH_AUTH_SOCK
 test-git-sign:

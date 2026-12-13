@@ -11,33 +11,7 @@
         name: c:
         let
           cfg = c.config;
-          marioDirs = cfg.preservation.preserveAt."/persist".users.mario.directories or [ ];
           failed = lib.filter (x: !x.ok) [
-            {
-              # Not included in @persist (snapper would snapshot every game update) and the tmpfs root.
-              ok =
-                !cfg.programs.steam.enable
-                || (
-                  lib.hasInfix "subvol=@games" (
-                    lib.concatStringsSep "," (cfg.fileSystems."/home/mario/.local/share/Steam".options or [ ])
-                  )
-                  && cfg.fileSystems ? "/data"
-                  && !lib.any (d: d.directory == "/home/mario/.local/share/Steam") marioDirs
-                );
-              msg = "steam (client and default library) needs @games at ~/.local/share/Steam, not on /persist";
-            }
-            {
-              # Streaming hosts reboot remotely: LUKS unlocks only over initrd SSH, never the TPM.
-              ok =
-                !cfg.programs.steam.enable
-                || (
-                  cfg.boot.initrd.network.ssh.enable
-                  && !lib.any (d: lib.any (lib.hasPrefix "tpm2-") d.crypttabExtraOpts) (
-                    lib.attrValues cfg.boot.initrd.luks.devices
-                  )
-                );
-              msg = "steam hosts unlock LUKS over initrd SSH only, without TPM2";
-            }
             {
               # /home is tmpfs too
               ok = !(cfg.fileSystems ? "/home");

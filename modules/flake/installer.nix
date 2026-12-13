@@ -21,10 +21,8 @@ let
       "cache.flakehub.com-10:2GqeNlIp6AKp4EF2MVbE1kBOp9iBSyo0UPR9KoR0o1Y="
     ];
   };
-  # vm: the e2e VM's ISO. It also tries `just vm-cache` (the host's store and checkout) at
-  # qemu's host address. Plain ISOs due not use the local cache.
   infraInstall =
-    pkgs: system: vm:
+    pkgs: system:
     pkgs.writeShellApplication {
       name = "infra-install";
       runtimeInputs = [
@@ -40,14 +38,12 @@ let
         INFRA_SELF = "${inputs.self}";
         INFRA_SUBSTITUTERS = toString caches.substituters;
         INFRA_KEYS = toString caches.keys;
-        INFRA_CLONE_URLS = toString (
-          lib.optional vm "git://10.0.2.2/infra" ++ [ "https://github.com/mariolopjr/infra.git" ]
-        );
+        INFRA_CLONE_URLS = "https://github.com/mariolopjr/infra.git";
       };
       text = builtins.readFile ./infra-install.sh;
     };
   installer =
-    system: vm:
+    system:
     inputs.nixpkgs.lib.nixosSystem {
       modules = [
         (
@@ -60,7 +56,7 @@ let
                 "nix-command"
                 "flakes"
               ];
-              extra-substituters = caches.substituters ++ lib.optional vm "http://10.0.2.2:5080?priority=10";
+              extra-substituters = caches.substituters;
               extra-trusted-public-keys = caches.keys;
             };
             networking.networkmanager.enable = true;
@@ -69,7 +65,7 @@ let
             environment.systemPackages = [
               pkgs.git
               inputs.disko.packages.${system}.disko
-              (infraInstall pkgs system vm)
+              (infraInstall pkgs system)
             ];
           }
         )
@@ -78,17 +74,15 @@ let
 in
 {
   flake.nixosConfigurations = {
-    installer-x86_64 = installer "x86_64-linux" false;
-    installer-aarch64 = installer "aarch64-linux" false;
-    installer-vm-x86_64 = installer "x86_64-linux" true;
-    installer-vm-aarch64 = installer "aarch64-linux" true;
+    installer-x86_64 = installer "x86_64-linux";
+    installer-aarch64 = installer "aarch64-linux";
   };
 
   perSystem =
     { pkgs, system, ... }:
     lib.optionalAttrs (lib.hasSuffix "linux" system) {
       # `nix run github:mariolopjr/infra#infra-install -- <host>` from the stock NixOS ISO.
-      packages.infra-install = infraInstall pkgs system false;
+      packages.infra-install = infraInstall pkgs system;
       packages.iso =
         inputs.self.nixosConfigurations."installer-${lib.head (lib.splitString "-" system)}".config.system.build.isoImage;
     };

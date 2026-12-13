@@ -9,8 +9,7 @@ export NIX_CONFIG="experimental-features = nix-command flakes
 extra-substituters = $INFRA_SUBSTITUTERS
 extra-trusted-public-keys = $INFRA_KEYS${NIX_CONFIG:+
 $NIX_CONFIG}"
-# Hosts for this machine's arch. A name finds its -<arch> variant (winterfell-vm ->
-# winterfell-vm-x86_64)
+# Hosts for this machine's arch. A name finds its -<arch> variant
 # shellcheck disable=SC2016 # ${n} is Nix
 list=$(nix eval --impure --raw "$flake#nixosConfigurations" --apply 'c: toString (builtins.filter (n:
   builtins.match "installer-.*" n == null && c.${n}.config.nixpkgs.hostPlatform.system == builtins.currentSystem
@@ -156,8 +155,7 @@ if git -C "$dest" rev-parse -q --verify HEAD >/dev/null 2>&1; then
   echo "Kept existing ~/.config/infra checkout"
 else
   [[ -e $dest ]] && mv "$dest" "$dest.before-install.$(date +%s)"
-  # Unpushed commits install: a checkout passed as INFRA_FLAKE, or in the e2e VM the
-  # host's checkout (`just vm-cache`)
+  # Unpushed commits install: a checkout passed as INFRA_FLAKE
   read -ra srcs <<<"$INFRA_CLONE_URLS"
   [[ -d $flake/.git ]] && srcs=("$flake" "${srcs[@]}")
   cloned=0

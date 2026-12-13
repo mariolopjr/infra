@@ -75,21 +75,6 @@ show_cheatsheet = false
 # hdr = "auto"
 # sdr_transfer = "gamma22" # Or "srgb" for piecewise SDR decoding in HDR.
 
-# winterfell: 5K on the iGPU at 1.5x = 3413x1920 logical. Sharp for clients with
-# fractional-scale-v1 (Firefox, Chromium, Qt6, GTK4); GTK3 and XWayland ones are upscaled.
-# Keyed by identity: the connector was DP-1 on the installer and is DP-4 with NVIDIA loaded.
-# VRR and HDR only switch on for fullscreen windows (games, video): the desktop stays fixed
-# 120Hz SDR. hdr = "on" keeps it in HDR always.
-[output."Apple Computer Inc Studio XDR 0x5A93EE1B"]
-mode = "5120x2880@120"
-scale = 1.5
-vrr = "fullscreen"
-hdr = "auto"
-
-# e2e VM (virtio-gpu): qemu shows 2880x1800 as a 1440x900pt Retina window.
-[output.Virtual-1]
-scale = 2
-
 # ==============================================================================
 # Appearance
 # Blur uses a smaller radius than the built-in default.

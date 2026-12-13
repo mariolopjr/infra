@@ -1,6 +1,6 @@
 # Ephemeral root: state named here is bind-mounted from /persist (snapshotted) by static systemd
 # mount units and tmpfiles. `preservation` is the core every ephemeral host includes. `disks`
-# adds winterfell's tmpfs /home state and /cache (not snapshotted).
+# adds the tmpfs /home state and /cache (not snapshotted).
 { inputs, den, ... }:
 {
   flake-file.inputs.preservation.url = "github:nix-community/preservation";
@@ -94,10 +94,6 @@
             ".local/share/direnv" # allow list
             ".local/state/wireplumber" # volumes, default devices
             ".local/state/rex" # host-id, server snapshots
-            ".steam" # registry.vdf (settings), steam.token
-            ".local/share/Paradox Interactive" # game saves, Paradox launcher login/data
-            ".local/share/Games By Malcs" # Melvor Idle 2 saves
-            ".config/unity3d" # Caves of Qud saves and settings
             "code"
             "Documents"
             "Downloads"
@@ -121,7 +117,6 @@
           ".cache"
           ".cargo"
           "go"
-          ".paradoxlauncher" # launcher binaries
           ".npm"
           ".local/share/containers" # podman images
           ".local/share/uv" # uv-managed pythons
@@ -133,25 +128,10 @@
             directories = [
               "/var/lib/bluetooth"
               "/var/lib/fwupd"
-              # coolercontrold's UI password, tokens, TLS cert. In initrd so activation's copy of the
-              # Nix-managed config.toml/overrides.toml (fans.nix) overwrites it.
-              {
-                directory = "/etc/coolercontrol";
-                inInitrd = true;
-              }
             ];
             users.mario = mario;
           };
           preserveAt."/cache".users.mario.directories = cached;
-        };
-        # e2e VM disks: unsnapshotted and nodatacow so qcow2 rewrites don't fragment
-        systemd.tmpfiles.settings.e2e."/cache/e2e" = {
-          d = {
-            user = "mario";
-            group = "users";
-            mode = "0755";
-          };
-          h.argument = "+C";
         };
       };
   };

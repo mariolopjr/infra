@@ -12,22 +12,8 @@ After adding, changing, or removing an input, run `nix run .#write-flake` to reg
 
 | Host | Machine | OS |
 | --- | --- | --- |
-| `winterfell` | Desktop, Ryzen 7 9800X3D, RTX 5080 | NixOS |
-| `winterfell-vm` | e2e test VM | NixOS |
 | `dragonstone` | MacBook Pro M1 Pro | nix-darwin |
 | `highgarden` | Raspberry Pi 5 | NixOS |
-
-### winterfell gaming
-
-winterfell is a Steam Remote Play host. `steam-headless` (user service, up at boot without a login) runs Steam's game mode in a display-less gamescope on the RTX 5080. The monitor shows only the password greeter. A local desktop login stops the service; `systemctl --user start steam-headless` restarts it. Every game gets the PRIME offload variables and MangoHud, so no launch options are needed. MangoHud starts hidden: `Shift_R+F12` toggles it, `Shift_R+F10` cycles presets.
-
-Pair Remote Play clients and sign in to Steam once from a local desktop login: the headless session has no screen for the PIN or login prompts.
-
-#### Remote reboots
-
-Every boot waits for the LUKS passphrase, at the keyboard or over SSH in the initrd: `ssh -p 2222 root@<ip>`, then `systemd-tty-ask-password-agent`. Wired network only, use a DHCP reservation (no `.local` that early).
-
-One-time setup: rebuild twice (the second puts the initrd SSH key on `/boot`) with `rebuild; rebuild`, and turn on Wake-on-LAN and power-on after AC loss in the firmware.
 
 ## Layout
 
@@ -35,7 +21,7 @@ One-time setup: rebuild twice (the second puts the initrd SSH key on `/boot`) wi
 - `modules/hosts/`: one file per machine, its `den.hosts` entry and aspect
 - `modules/users/`: user config
 - `modules/features/`: reusable aspects (desktop, neovim, git, etc)
-- `modules/flake/`: this repo only: installer ISO and `infra-install`, e2e VM, checks, devshell, formatter, core flake-file inputs, and `flakeModules.default`
+- `modules/flake/`: this repo only: installer ISO and `infra-install`, checks, devshell, formatter, core flake-file inputs, and `flakeModules.default`
 - `scripts/`: helper scripts called from the justfile
 
 ## Sharing with another flake
@@ -55,7 +41,7 @@ One-time setup: rebuild twice (the second puts the initrd SSH key on `/boot`) wi
 
 It also carries flake-file's option declarations (not its `write-flake` packages or `check-flake-file`), since shared modules declare their inputs with `flake-file.inputs`. The consumer gets those inputs through `infra.inputs`.
 
-Aspect configuration merges only on hosts that include them, so a consumer that picks `workstation` and skips `desktop`, `gaming`, `disks`, `preservation` will only get what the `workstation` aspect defines. This configuration is included: `den.default` (nix settings, comma). Home config is per aspect, so a user picks its own, eg `den.aspects.alice.includes = [ den.batteries.define-user den.aspects.shell den.aspects.git ];`:
+Aspect configuration merges only on hosts that include them, so a consumer that picks `workstation` and skips `desktop`, `disks`, `preservation` will only get what the `workstation` aspect defines. This configuration is included: `den.default` (nix settings, comma). Home config is per aspect, so a user picks its own, eg `den.aspects.alice.includes = [ den.batteries.define-user den.aspects.shell den.aspects.git ];`:
 
 - user aspects: `shell`, `git`, `lazygit`, `neovim`, `neovim-ide`, `claude`, `ghostty`, `yazi`. `mario` includes the first four (the slim home)
 - host aspects, delivered to every user on the host: `dev` (`claude`, `ghostty`, `yazi`, `neovim-ide`, direnv, dev packages; `workstation` includes it), `desktop` (noctalia theme, umbriel, the infra update widget)
@@ -75,7 +61,6 @@ just rebuild   # apply config to this machine
 just check     # evaluate every host, ISO, and package
 just update    # update flake inputs
 just iso       # build the installer ISO
-just vm        # run the e2e VM
 ```
 
 ## Install
