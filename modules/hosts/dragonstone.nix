@@ -37,6 +37,7 @@
           "quicken"
           "reaper" # nixpkgs darwin build fails to unpack the dmg
           "rectangle-pro"
+          "scrivener"
           "steam"
           "zwift"
         ];
