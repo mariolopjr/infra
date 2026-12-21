@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# claude-bean <cmd> ...: the bean and worktree facts /implement, /review-gauntlet, /land and /milestone share.
+#   base <id>        branch task/<id> stacks on: its stackParent, else the nearest unlanded task branch
+#                    it contains (recorded as stackParent), else main. Exit 3 when two candidates diverge.
+#   check <id>       print the worktree path when it is on task/<id>, clean, with commits over its base
+#   runlog <id>      print the run log of the bean's milestone
+#   ready <ms>       print the milestone's ready tasks, oldest first: todo, unblocked up the parent chain,
+#                    no worktree
+#   gates [dir]      run `just verify` in dir. Exit 1 when red, 2 when the justfile has no verify recipe
+set -euo pipefail
+shopt -s inherit_errexit
+
+die() {
+  echo "claude-bean: $1" >&2
+  exit "${2:-1}"
+}
+
+repo="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+bjson() { (cd "$repo" && beans show "$1" --json); }
+
+base() {
+  local id="$1" branch="task/$1" set cand best="" best_n=-1 n
+  set="$(git -C "$repo" config "branch.$branch.stackParent" || true)"
+  if [ -n "$set" ]; then
+    echo "$set"
+    return
+  fi
+  while IFS= read -r cand; do
+    [ -n "$cand" ] && [ "$cand" != "$branch" ] || continue
+    git -C "$repo" merge-base --is-ancestor "$cand" "$branch" || continue
+    if git -C "$repo" merge-base --is-ancestor "$cand" main; then continue; fi
+    if [ -n "$best" ]; then
+      if git -C "$repo" merge-base --is-ancestor "$best" "$cand"; then
+        :
+      elif git -C "$repo" merge-base --is-ancestor "$cand" "$best"; then
+        continue
+      else
+        die "$branch contains both $best and $cand, neither contains the other" 3
+      fi
+    fi
+    n="$(git -C "$repo" rev-list --count "main..$cand")"
+    if [ "$n" -gt "$best_n" ]; then
+      best="$cand"
+      best_n="$n"
+    fi
+  done <<<"$(git -C "$repo" for-each-ref --format='%(refname:short)' 'refs/heads/task/*')"
+  if [ -n "$best" ]; then
+    git -C "$repo" config "branch.$branch.stackParent" "$best"
+    echo "$best"
+  else
+    echo main
+  fi
+}
+
+check() {
+  local id="$1" wt="$repo/.claude/worktrees/$1" on dirty b n
+  [ -d "$wt" ] || die "no worktree at $wt"
+  on="$(git -C "$wt" symbolic-ref --short HEAD)"
+  [ "$on" = "task/$id" ] || die "$wt is on $on, not task/$id"
+  dirty="$(git -C "$wt" status --porcelain)"
+  [ -z "$dirty" ] || die "uncommitted changes in $wt"
+  b="$(base "$id")"
+  n="$(git -C "$wt" rev-list --count "$b..task/$id")"
+  [ "$n" -gt 0 ] || die "task/$id has no commits over $b"
+  echo "$wt"
+}
+
+runlog() {
+  local cur="$1" b
+  while [ -n "$cur" ]; do
+    b="$(bjson "$cur")" || break
+    if [ "$(jq -r .type <<<"$b")" = milestone ]; then
+      echo "$repo/.claude/runs/$cur.md"
+      return
+    fi
+    cur="$(jq -r '.parent // empty' <<<"$b")"
+  done
+  echo "$repo/.claude/runs/no-milestone.md"
+}
+
+ready() {
+  local all id
+  all="$(cd "$repo" && beans list --json)"
+  # Edges store one-sided: a blocker is in the bean's blocked_by or names the bean in its blocking.
+  ids="$(jq -r --arg ms "$1" '
+    (map({key: .id, value: .}) | from_entries) as $b
+    | def chain(i): if i == null or i == "" or $b[i] == null then [] else [i] + chain($b[i].parent) end;
+      def blockers(i): ($b[i].blocked_by // []) + [.[] | select((.blocking // []) | index(i)) | .id];
+    . as $all
+    | [ .[] | select(.type == "task" and .status == "todo")
+        | select(chain(.parent) | index($ms))
+        | select([chain(.id)[] as $x | $all | blockers($x)[] | $b[.].status == "completed"] | all) ]
+    | sort_by(.created_at) | .[].id' <<<"$all")"
+  while IFS= read -r id; do
+    [ -n "$id" ] && [ ! -e "$repo/.claude/worktrees/$id" ] && echo "$id"
+  done <<<"$ids"
+  return 0
+}
+
+gates() {
+  local dir="${1:-.}" recipes
+  recipes="$(cd "$dir" && just --summary)"
+  case " $recipes " in
+    *" verify "*) ;;
+    *) die "no verify recipe in $dir" 2 ;;
+  esac
+  if [ -e "$dir/.envrc" ] && command -v direnv >/dev/null; then
+    (cd "$dir" && direnv exec . just verify) || die "just verify failed in $dir"
+  else
+    (cd "$dir" && just verify) || die "just verify failed in $dir"
+  fi
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  base | check | runlog | ready)
+    [ "$#" -eq 2 ] || die "usage: claude-bean $cmd <id>" 2
+    "$cmd" "$2"
+    ;;
+  gates) gates "${2:-.}" ;;
+  *) die "usage: claude-bean base|check|runlog|ready <id> | gates [dir]" 2 ;;
+esac

@@ -17,7 +17,7 @@ Ponytail governs the diff. `/brainstorm` and `/plan` govern process and run only
 
 Edges store one-sided. `--blocked-by` and `--blocking` each write only their own bean, on create and on update. `--ready` and `--is-blocked` resolve either way, `--has-blocking` does not. Pass both when the reverse lookup matters
 
-Bean work runs `/implement` → `/review-gauntlet` → `/land`: lands by local fast-forward onto main, branches may stack on branches (`--on`). No PR unless asked
+Bean work runs `/implement` → `/review-gauntlet` → `/land`: lands by local fast-forward onto main, branches may stack on branches (`--on`). No PR unless asked. `/milestone <id>` runs a planned milestone through them, then `/gate <id>`
 
 ## Commits
 

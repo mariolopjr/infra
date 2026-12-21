@@ -58,6 +58,7 @@
                 "agents"
                 "commands"
                 "hooks"
+                "rules"
                 "scripts"
                 "skills"
               ]

@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# claude-land <id> <subject> [body-file]: land a reviewed bean on main as one squash commit.
+# Rebases task/<id> on main, runs the gates, squashes, closes the bean and any epic it finishes,
+# restacks child branches onto main, and removes the worktree. Exit 1 before main is touched on any
+# precondition or conflict, 3 when the gates are red (send the output to a fix agent), 2 on usage.
+# Appends `landed <id> <sha>` or `land failed <id>: <reason>` to the milestone's run log.
+set -euo pipefail
+shopt -s inherit_errexit
+
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+  echo "usage: claude-land <id> <subject> [body-file]" >&2
+  exit 2
+fi
+id="$1"
+subject="$2"
+body_file="${3:-}"
+branch="task/$id"
+bean="$(dirname "$(readlink -f "$0")")/claude-bean"
+repo="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+wt="$repo/.claude/worktrees/$id"
+
+run_log="$("$bean" runlog "$id")"
+outcome=""
+reason="unexpected error"
+log_outcome() {
+  [ -n "$outcome" ] || outcome="land failed $id: $reason"
+  # a failed log write must not turn a landed exit 0 into a failure
+  { mkdir -p "$(dirname "$run_log")" && echo "$outcome" >>"$run_log"; } ||
+    echo "claude-land: could not append '$outcome' to $run_log" >&2
+}
+trap log_outcome EXIT
+fail() {
+  reason="$1"
+  echo "claude-land: $1" >&2
+  exit "${2:-1}"
+}
+
+# Preconditions
+body="$(cd "$repo" && beans show "$id" --json | jq -r '.body // ""')"
+status="$(awk '/^## Review/ { s = "" } /^status:/ { s = $0 } END { print s }' <<<"$body")"
+[ "$status" = "status: ready" ] || fail "no review says status: ready"
+"$bean" check "$id" >/dev/null || fail "worktree $wt not ready to land"
+base="$("$bean" base "$id")"
+[ "$base" = main ] || fail "base $base has not landed"
+on="$(git -C "$repo" symbolic-ref --short HEAD)"
+[ "$on" = main ] || fail "$repo is on $on, not main"
+git -C "$repo" diff --cached --quiet || fail "index of $repo is not clean"
+dirty="$(git -C "$repo" status --porcelain --untracked-files=no -- . ':!.beans')"
+[ -z "$dirty" ] || fail "$repo has uncommitted changes outside .beans"
+
+children=()
+forks=()
+cfg="$(git -C "$repo" config --get-regexp '^branch\..*\.stackparent$' || true)"
+while read -r key val; do
+  [ "$val" = "$branch" ] || continue
+  child="${key#branch.}"
+  child="${child%.stackparent}"
+  children+=("$child")
+  forks+=("$(git -C "$repo" merge-base "$branch" "$child")")
+done <<<"$cfg"
+
+# Rebase. Main's .beans/ is the only real copy; a conflict only there takes main's side.
+only_beans() {
+  local f files
+  files="$(git -C "$wt" diff --name-only --diff-filter=U)"
+  [ -n "$files" ] || return 1
+  while IFS= read -r f; do
+    case "$f" in .beans/*) ;; *) return 1 ;; esac
+  done <<<"$files"
+}
+if ! git -C "$wt" rebase --quiet main >/dev/null 2>&1; then
+  while true; do
+    if ! only_beans; then
+      git -C "$wt" rebase --abort
+      fail "rebase of $branch on main conflicts; aborted"
+    fi
+    git -C "$wt" checkout --ours -- .beans
+    git -C "$wt" add .beans
+    if GIT_EDITOR=true git -C "$wt" rebase --continue >/dev/null 2>&1; then
+      break
+    fi
+  done
+fi
+if ! git -C "$wt" diff --quiet main -- .beans; then
+  git -C "$wt" restore --source=main --staged --worktree -- .beans
+  git -C "$wt" commit --quiet --no-verify -m "chore(beans): keep main's beans"
+fi
+
+rc=0
+"$bean" gates "$wt" || rc=$?
+case "$rc" in
+  0) ;;
+  2) fail "no verify recipe in $wt" ;;
+  *) fail "gates red in $wt" 3 ;;
+esac
+
+# main moving after the rebase would land a tree the gates never saw
+git -C "$repo" merge-base --is-ancestor main "refs/heads/$branch" || fail "main moved since the rebase; run again"
+
+# Squash, close the bean and each epic it finishes, commit once
+git -C "$repo" merge --squash --quiet "refs/heads/$branch" >/dev/null ||
+  fail "squash failed; main's HEAD is unchanged. Drop the staged squash, keeping unstaged edits: git -C $repo reset --merge"
+closed=("$id")
+(cd "$repo" && beans update "$id" -s completed >/dev/null)
+cur="$(jq -r '.parent // empty' <<<"$(cd "$repo" && beans show "$id" --json)")"
+while [ -n "$cur" ]; do
+  b="$(cd "$repo" && beans show "$cur" --json)"
+  [ "$(jq -r .type <<<"$b")" = epic ] || break
+  open="$(cd "$repo" && beans list --parent "$cur" --no-status completed --no-status scrapped --json | jq length)"
+  [ "$open" -eq 0 ] || break
+  (cd "$repo" && beans update "$cur" -s completed >/dev/null)
+  closed+=("$cur")
+  cur="$(jq -r '.parent // empty' <<<"$b")"
+done
+for c in "${closed[@]}"; do
+  git -C "$repo" add ".beans/$(jq -r .path <<<"$(cd "$repo" && beans show "$c" --json)")"
+done
+
+msg="$(git -C "$repo" rev-parse --absolute-git-dir)/LAND_MSG"
+{
+  echo "$subject"
+  if [ -n "$body_file" ] && [ -s "$body_file" ]; then
+    echo
+    cat "$body_file"
+  fi
+  echo
+  for c in "${closed[@]}"; do echo "Refs: $c"; done
+} >"$msg"
+git -C "$repo" commit --quiet -F "$msg" ||
+  fail "commit failed, squash left staged. Commit with: git -C $repo commit -F $msg"
+head="$(git -C "$repo" rev-parse --short HEAD)"
+git -C "$repo" diff --quiet "refs/heads/$branch" HEAD -- . ':!.beans' ||
+  fail "main at $head does not match $branch outside .beans; check before anything else"
+outcome="landed $id $head"
+
+# Move stacked children onto main so they keep only their own commits
+keep=0
+for i in "${!children[@]}"; do
+  child="${children[$i]}"
+  cwt="$(git -C "$repo" worktree list --porcelain | awk -v b="branch refs/heads/$child" '/^worktree / { w = substr($0, 10) } $0 == b { print w }')"
+  if [ -n "$cwt" ] && git -C "$cwt" rebase --quiet --onto main "${forks[$i]}" "$child" >/dev/null 2>&1; then
+    git -C "$repo" config --unset "branch.$child.stackParent"
+    echo "claude-land: restacked $child onto main"
+  else
+    [ -z "$cwt" ] || git -C "$cwt" rebase --abort 2>/dev/null || true
+    keep=1
+    echo "claude-land: restack failed $child; it stays on $branch's last tip" >&2
+  fi
+done
+
+git -C "$repo" worktree remove "$wt"
+[ "$keep" -eq 1 ] || git -C "$repo" branch --quiet -D "$branch"
+if git -C "$repo" rev-parse --verify --quiet "refs/tdd/$id" >/dev/null; then
+  git -C "$repo" update-ref -d "refs/tdd/$id"
+fi
+rm -f "$msg"
+echo "claude-land: $id on main as $head"

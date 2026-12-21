@@ -1,5 +1,5 @@
 ---
-description: Evaluate a repo, or set up a new one, for agent-written code verified by behavior, not reading: gates, mutation and fuzz recipes, risk list, review profile, rules and hooks, adding only what is missing
+description: Evaluate a repo, or set up a new one, for agent-written code verified by behavior, not reading: gates, mutation and fuzz recipes, risk list, rules and hooks, adding only what is missing
 argument-hint: '[path] [--new]'
 ---
 
@@ -29,6 +29,9 @@ its defaults are not written yet.
 
 ## 2. Checklist
 
+Every language: a `verify` recipe that runs every gate below. `claude-bean gates`,
+which `/review-gauntlet`, `/land` and `/gate` call, runs only `verify`.
+
 ### Go
 
 Each item: present (name the file), missing, or broken (with output).
@@ -42,8 +45,7 @@ Each item: present (name the file), missing, or broken (with output).
 | `mutate` recipe | gremlins on the diff from a base ref |
 | `fuzz` recipe | `go test -run='^$' -fuzz='^{{name}}$' -fuzztime={{time}} {{pkg}}` |
 | `apidiff` recipe | `apidiff` on exported API vs a base ref; only for a library with importers |
-| `.claude/review-profile.md` | see §3 |
-| `.claude/risk.md` | see §4 |
+| `.claude/risk.md` | see §3 |
 | `.claude/rules/go.md` | only for a convention this repo holds that the linters do not enforce |
 
 Tools install through mise when the repo has `mise.toml`, else `go install
@@ -110,7 +112,7 @@ runner: run it once on one file before calling it present.
 | `lint` gate | `cargo fmt --check` and `cargo clippy --workspace --all-targets -- -D warnings`, lints set in `[workspace.lints]`: `clippy::pedantic` warn; `unwrap_used`, `expect_used`, `indexing_slicing`, `cast_possible_truncation` deny in logic crates |
 | `cover` gate | `cargo llvm-cov nextest --fail-under-lines <today's number, rounded down>`; ratchets up, never down |
 | `vuln` gate | `cargo deny check` (advisories, licenses, bans, sources), with a `deny.toml` |
-| test layout | unit tests inline at the end of the file they test (`#[cfg(test)] mod tests { }`; clippy's `items_after_test_module` under `-D warnings` keeps nothing after it), integration tests in `tests/`. `/implement` and the gauntlet diff the inline module by region (`~/.claude/hooks/test-region`) |
+| test layout | unit tests inline at the end of the file they test (`#[cfg(test)] mod tests { }`; clippy's `items_after_test_module` under `-D warnings` keeps nothing after it), integration tests in `tests/`. `/implement` diffs the inline module by region (`~/.claude/hooks/test-region`) |
 | property tests | proptest. Every rule, parser and invariant the docs state gets a `proptest!`; a slow obvious version in reach means a differential property |
 | `fuzz` recipe | `cargo +nightly fuzz run {{target}} -- -max_total_time={{secs}}`, targets in `fuzz/`; `bolero` instead when fuzz targets should also run as plain tests on stable |
 | `mutate` recipe | cargo-mutants on the diff from a base ref, through nextest, scoped with `--package` to logic crates (below) |
@@ -145,17 +147,10 @@ Engine projects (Bevy, gdext): split the workspace so the gates stay fast.
   setup (Bevy: `opt-level = 1` for the dev profile, `3` for dependencies,
   `dynamic_linking` in dev only), never in release or CI.
 
-## 3. Review profile
-
-`/review-gauntlet` §5 reads `.claude/review-profile.md` verbatim. Two lines,
-in the shape §5 defines: the domain and its 3-5 expensive failures, then the
-categories this repo has no surface for. Derive both from the code, not the
-README's ambitions.
-
-## 4. Risk list
+## 3. Risk list
 
 `.claude/risk.md` lists signals that make a hunk worth a human reading. The
-gauntlet's human-eyes pass flags every match as `impact`. Start from the language
+`/gate` lists every matching hunk for the owner. Start from the language
 defaults, cut what this repo has no surface for, and add its own hot paths
 by name:
 
@@ -213,12 +208,12 @@ behavior only.
 Keep only the blocks for the languages the repo uses; the `<…>` headings are
 not part of the file.
 
-## 5. Hooks
+## 4. Hooks
 
 Propose a project hook in
 `.claude/settings.json` only for a failure this repo has actually shown, in
 its history, step 1's gate output, or an open `prevention` bean (`beans
-list --tag prevention`; `/land` files those from gauntlet runs). Candidates:
+list --tag prevention`; `/review-gauntlet` files those). Candidates:
 
 - `PostToolUse` on Edit|Write running `gofmt -l` on the edited `.go` file,
   when `lint` keeps failing on formatting.
@@ -231,26 +226,25 @@ list --tag prevention`; `/land` files those from gauntlet runs). Candidates:
 
 None qualifies: say so. A hook nobody needed is latency on every tool call.
 
-## 6. Agent instructions
+## 5. Agent instructions
 
 `AGENTS.md` (or `CLAUDE.md`) is what every agent in the repo reads. Check it
 against this workflow and propose edits, never a wholesale rewrite:
 
 - Work runs `/implement` → `/review-gauntlet` → `/land`, landing by local
   fast-forward. Sections telling agents to open, stack, or answer PRs
-  contradict that: replace them with one pointer to the commands, keeping
-  the repo's PR title and body rules only for `--pr`.
+  contradict that: replace them with one pointer to the commands, and
+  `/gate` per milestone.
 - TDD is stated, with the repo's test command.
 - The gate commands named match the justfile, including any added here.
-- Human gates are listed by path, so `risk.md` and the gauntlet's Needs you
-  can cite them.
+- Human gates are listed by path, so `risk.md` can cite them.
 - Layering rules stated in prose that a linter could enforce (import-linter,
   forbidigo, depguard): propose the lint and cut the prose to a pointer.
 - Bean bodies carry the `/plan` task shape (`Tests:`, `Fuzz:`, a `##
   Definition of done` checklist). Prose-only definitions of done or extra
   completion gates: list the beans, and convert only on approval.
 
-## 7. Report, apply
+## 6. Report, apply
 
 Without `--new`, report first and ask once which items to apply:
 

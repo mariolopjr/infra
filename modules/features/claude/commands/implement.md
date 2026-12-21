@@ -62,8 +62,8 @@ covers it. Each change goes in its own `test(<scope>): <what changed>`
 commit, before the code that relies on it, with the reason in the body, and
 in the agent's reply as a row: test, file, what changed, reason. The
 coordinator appends every row, red's and later ones, to the bean under
-`## Test changes`, which `/review-gauntlet` raises as `decision` flags and
-`/land` carries into the commit.
+`## Test changes`, which `/review-gauntlet` checks and `/land` carries into
+the commit.
 
 Before any test, install every toolchain the repo's lockfiles declare, in
 `<WT>`: e.g. `mise install && uv sync && bun install --frozen-lockfile`. A
@@ -250,8 +250,7 @@ Per bean, the coordinator itself:
    find it.
 5. `git -C <WT> status --short` is empty.
 
-The bean stays `in-progress`. Only `/land` sets `completed`, after the
-user's rulings and any `Gate: human`.
+The bean stays `in-progress`. Only `/land` sets `completed`.
 
 ```
 | bean | kind | red | test changes | green | gates | mutation | spec |
@@ -264,5 +263,4 @@ Needs you:
 - <id>: <test change without a good reason, test that could not fail, red suite on base>
 ```
 
-The test-change table goes to `/review-gauntlet` as an item for human eyes,
-not a stop.
+The test-change table goes to `/review-gauntlet`, not a stop.

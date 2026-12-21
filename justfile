@@ -77,6 +77,10 @@ test-git-sign:
 test-lock-diff:
     modules/features/updates/lock-diff-test.sh
 
+# Check claude-bean and claude-land against scratch repos
+test-claude-land:
+    modules/features/claude/tests/bean-land-test.sh
+
 # Check pick-base builds on main or origin/main, whichever is ahead, and refuses diverged history
 test-pick-base:
     modules/features/updates/pick-base-test.sh
