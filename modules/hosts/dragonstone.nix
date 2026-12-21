@@ -54,6 +54,7 @@
           "StopTheMadness Pro" = 6471380298;
           "uBlock Origin Lite" = 6745342698;
           "Windows App" = 1295203466;
+          Xcode = 497799835;
         };
         determinateNix.nixosVmBasedLinuxBuilder = {
           enable = true;
