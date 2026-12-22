@@ -134,12 +134,12 @@
       launchd.agents.swiftbar = {
         enable = true;
         config = {
-          ProgramArguments = [
-            "/usr/bin/open"
-            "-a"
-            "${pkgs.swiftbar}/Applications/SwiftBar.app"
-          ];
+          # The binary, not `open -a`: launchd owns the process, so a switch that reloads the agent
+          # stops the old store path's SwiftBar instead of leaving it beside the new one.
+          ProgramArguments = [ "${pkgs.swiftbar}/Applications/SwiftBar.app/Contents/MacOS/SwiftBar" ];
           RunAtLoad = true;
+          KeepAlive.SuccessfulExit = false; # restart after a crash, not after Quit from the menu
+          ProcessType = "Interactive";
         };
       };
       xdg.configFile."swiftbar/infra.1m.sh".source = pkgs.writeShellScript "infra.1m.sh" (
