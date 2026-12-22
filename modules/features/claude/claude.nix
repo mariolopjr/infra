@@ -1,6 +1,24 @@
 # Claude Code user config (moved from chezmoi). ~/.claude itself stays mutable: Claude writes
 # projects/, plugins/ and settings.json there, so only individual files are linked.
+{ inputs, ... }:
+let
+  # claude-code lands on nixpkgs master days before the unstable channel. Only the package file
+  # comes from master, built against the host's pkgs so allowUnfree applies and nixpkgs isn't evaluated twice.
+  overlay.nixpkgs.overlays = [
+    (final: _: {
+      claude-code = final.callPackage "${inputs.nixpkgs-master}/pkgs/by-name/cl/claude-code/package.nix" { };
+    })
+  ];
+in
 {
+  flake-file.inputs.nixpkgs-master = {
+    url = "github:NixOS/nixpkgs/master";
+    flake = false;
+  };
+
+  den.default.nixos = overlay;
+  den.default.darwin = overlay;
+
   den.aspects.claude.homeManager =
     {
       config,

@@ -46,6 +46,10 @@
     };
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    nixpkgs-master = {
+      url = "github:NixOS/nixpkgs/master";
+      flake = false;
+    };
     preservation.url = "github:nix-community/preservation";
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";

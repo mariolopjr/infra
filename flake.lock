@@ -682,6 +682,23 @@
         "type": "github"
       }
     },
+    "nixpkgs-master": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797946560,
+        "narHash": "sha256-fpaqQypX/yN14tGzLYx53s6OIUq3GBMhSb73fdAG9Sg=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "199870cd20d644fa9b4f84228e7e8b733c9bd63b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "master",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-regression": {
       "locked": {
         "lastModified": 1643052045,
@@ -828,6 +845,7 @@
         "nix-index-database": "nix-index-database",
         "nixos-raspberrypi": "nixos-raspberrypi",
         "nixpkgs": "nixpkgs_5",
+        "nixpkgs-master": "nixpkgs-master",
         "preservation": "preservation",
         "rex": "rex"
       }
