@@ -110,7 +110,7 @@ in
           tui = "fullscreen";
           promptCacheTtl = "1h";
           cleanupPeriodDays = 30;
-          crossSessionInbound = "hold";
+          crossSessionInbound = "accept";
           preferredNotifChannel = "notifications_disabled";
           permissions = {
             defaultMode = "auto";
