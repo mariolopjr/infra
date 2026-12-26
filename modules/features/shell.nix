@@ -3,7 +3,12 @@
 {
   den.aspects.shell = {
     homeManager =
-      { pkgs, lib, ... }:
+      {
+        config,
+        pkgs,
+        lib,
+        ...
+      }:
       {
         programs.zoxide.enable = true;
         programs.starship.enable = true;
@@ -61,6 +66,15 @@
           "gcs!" = "git commit -S --amend";
         };
         programs.nushell.enable = true;
+        # Rex restores panes after a reboot with the account's login shell (zsh on darwin), dropping
+        # the app's startup command. Falls through to zsh when /nix is not mounted yet.
+        home.file.".zprofile" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+          text = ''
+            if [[ -n $REX_BLOCK && -o interactive && -z $ZSH_EXECUTION_STRING && -x ${config.home.profileDirectory}/bin/nu ]]; then
+              exec ${config.home.profileDirectory}/bin/nu -l
+            fi
+          '';
+        };
         # sshd sessions and rex panes (rex.service starts before login): reuse the agent
         # pam_ssh_add started at the desktop login
         programs.nushell.extraEnv = lib.mkIf pkgs.stdenv.hostPlatform.isLinux ''
