@@ -13,13 +13,34 @@
     ];
     darwin =
       { pkgs, lib, ... }:
+      let
+        # Direct download, not the App Store build. Bump: curl -X POST "https://ia.net/download?type=writer&code=writer-download&start=1"
+        iaWriter = pkgs.stdenvNoCC.mkDerivation {
+          pname = "ia-writer";
+          version = "8.3.1";
+          src = pkgs.fetchurl {
+            url = "https://files.ia.net/writer/release/iA-Writer-8.3.1-83011.zip";
+            hash = "sha256-bB6cahPk3hignHdSBQUUSRER+yrLUw3/9eUhKxslcFg=";
+          };
+          nativeBuildInputs = [ pkgs.unzip ];
+          sourceRoot = "iA Writer.app";
+          dontFixup = true; # any byte change breaks the code signature
+          installPhase = ''
+            mkdir -p "$out/Applications/iA Writer.app"
+            cp -R . "$out/Applications/iA Writer.app"
+          '';
+        };
+      in
       {
         nixpkgs.hostPlatform = "aarch64-darwin";
         # One subagent per performance core: several sessions run at once on this M1 Pro
         home-manager.users.mario.claude.settings.env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "8";
+        # Nix controls when to update
+        home-manager.users.mario.targets.darwin.defaults."pro.writer.mac".SUEnableAutomaticChecks = false;
         environment.systemPackages = with pkgs; [
           container
           discord
+          iaWriter
           obsidian
           syncthing-macos
         ];
@@ -37,7 +58,6 @@
           "quicken"
           "reaper" # nixpkgs darwin build fails to unpack the dmg
           "rectangle-pro"
-          "scrivener"
           "steam"
           "zwift"
         ];
