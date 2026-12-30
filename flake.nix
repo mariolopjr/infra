@@ -52,7 +52,7 @@
     };
     preservation.url = "github:nix-community/preservation";
     rex = {
-      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      url = "https://pkgs.superlogical.com/rex/nix/preview/1.1.0-preview.4.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
