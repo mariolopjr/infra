@@ -1,5 +1,6 @@
 {
-  "version": "1.0.1-2429",
-  "url": "https://blob.superlogical.com/public/rex-app/stable-arm64/Rex-1.0.1-2429.dmg",
-  "hash": "sha256-zCOLq3KDt1aTfTryuWD2H9iUtKw2wg2bWF46DMDAfwU="
+  "version": "1.0.2-2512",
+  "url": "https://blob.superlogical.com/public/rex-app/preview-arm64/Rex-1.0.2-2512.dmg",
+  "hash": "sha256-mSUUog8zXp7j+toy2SOxT8sQ0K+P5zrQl16QYDtNSbI=",
+  "pinned": true
 }

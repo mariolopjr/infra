@@ -5,6 +5,8 @@ set -euo pipefail
 feed=${1:-https://blob.superlogical.com/public/rex-app/stable-arm64/appcast.xml}
 out=${2:-modules/features/rex/app.json}
 
+[ "$(jq -r .pinned "$out" 2>/dev/null)" = true ] && exit 0 # held at a version by hand
+
 url=$(curl -fsSL "$feed" | grep -o 'enclosure url="[^"]*"' | cut -d'"' -f2 | sort -V | tail -1)
 [ -n "$url" ] || { echo "no enclosure in $feed" >&2; exit 1; }
 [ "$url" = "$(jq -r .url "$out" 2>/dev/null)" ] && exit 0

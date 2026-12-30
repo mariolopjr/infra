@@ -2,7 +2,8 @@
 { inputs, ... }:
 {
   flake-file.inputs.rex = {
-    url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+    # Pinned for the 1.1 blocks preview. Back to stable: rex/nix/stable.tar.gz, and drop `pinned` from app.json
+    url = "https://pkgs.superlogical.com/rex/nix/preview/1.1.0-preview.4.tar.gz";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
