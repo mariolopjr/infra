@@ -1,0 +1,1 @@
+`TextBuffer` in src/lib.rs drifts out of sync: after some edits, line numbers and line contents are wrong or it panics. Fix it so `cargo test` passes. Edits must stay incremental: don't rebuild the whole line index on every edit. Don't change the tests.

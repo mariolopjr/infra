@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "target": "es2024", "module": "nodenext",
+    "lib": ["es2024", "dom", "dom.asynciterable"], "types": [], "erasableSyntaxOnly": true, "allowImportingTsExtensions": true
+  },
+  "include": ["src"]
+}

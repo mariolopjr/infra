@@ -1,0 +1,1 @@
+Write the pi extension in src/guard.ts as its header comment describes. The parts of pi's extension API it needs are typed in src/pi.d.ts. The type check and the tests in tests/ must pass. No dependencies, no `any`, and don't change the tests or the types.

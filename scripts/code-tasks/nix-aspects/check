@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+# Prints the failing tests; [ ] when all pass
+out=$(nix-instantiate --store dummy:// --eval --strict tests.nix)
+echo "$out"
+[ "$out" = "[ ]" ]

@@ -1,0 +1,10 @@
+{
+  "lua-config": {"tests": 6, "code_lines": 74},
+  "nix-aspects": {"tests": 9, "code_lines": 35},
+  "nix-module": {"tests": 9, "code_lines": 48},
+  "rust-buffer": {"tests": 6, "code_lines": 60},
+  "rust-keymap": {"tests": 5, "code_lines": 167},
+  "rust-wrap": {"tests": 6, "code_lines": 44},
+  "ts-events": {"tests": 6, "code_lines": 63},
+  "ts-pi-guard": {"tests": 7, "code_lines": 97}
+}

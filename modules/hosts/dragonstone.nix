@@ -10,6 +10,8 @@
       den.aspects.rex
       den.aspects.homebrew
       den.aspects.karabiner
+      den.aspects.local-llm
+      den.aspects.pi
     ];
     darwin =
       { pkgs, lib, ... }:
@@ -35,6 +37,62 @@
         nixpkgs.hostPlatform = "aarch64-darwin";
         # One subagent per performance core: several sessions run at once on this M1 Pro
         home-manager.users.mario.claude.settings.env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "8";
+        # Lighter spare, 13 GB instead of 17.5 but weak at Rust: Jundot/Qwen4-35B-A3B-oQ3h-mtp with
+        # incoai/Qwen4-35B-A3B-DFlash2, see modules/features/local-llm/coding-runs.jsonl
+        home-manager.users.mario.splash = {
+          model = "ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF";
+          draft = "tlwu/NemoChonk-Nano-95B-A7B-DFlash2";
+          models = {
+            "ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF" = {
+              rev = "e91443894077fb5c48c426c242fe05e277bf9137";
+              files = [ "NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf" ];
+            };
+            "tlwu/NemoChonk-Nano-95B-A7B-DFlash2".rev = "9ab9d4aa5aa89e631f4f2e8b640e96e03943abd6";
+          };
+          settings = {
+            served-model-name = "mistral-nano";
+            max-memory = "18G"; # holds a third of the experts, the rest streams from SSD
+            max-cache-disk = "20G";
+            idle-release = "30m"; # give the RAM back to Xcode
+            thinking-token-budget = "4000"; # keeps a reply from being all thinking
+            language-only = true;
+            activations = "bf16";
+          };
+        };
+        home-manager.users.mario.pi = {
+          settings = {
+            defaultProvider = "splash";
+            defaultModel = "mistral-nano";
+            defaultThinkingLevel = "low";
+          };
+          models.providers.splash = {
+            baseUrl = "http://localhost:8000/v1";
+            api = "openai-completions";
+            apiKey = "local";
+            models = [
+              {
+                id = "mistral-nano";
+                contextWindow = 80000; # Splash fits 81,905 in this memory
+                maxTokens = 16384;
+                reasoning = true;
+                # Always thinks: low, high or max. pi's own formats don't pass these to Splash
+                compat = {
+                  thinkingFormat = "chat-template";
+                  chatTemplateKwargs.reasoning_effort."$var" = "thinking.effort";
+                };
+                thinkingLevelMap = {
+                  off = null;
+                  minimal = null;
+                  low = "low";
+                  medium = null;
+                  high = "high";
+                  xhigh = null;
+                  max = "max";
+                };
+              }
+            ];
+          };
+        };
         # Nix controls when to update
         home-manager.users.mario.targets.darwin.defaults."pro.writer.mac".SUEnableAutomaticChecks = false;
         environment.systemPackages = with pkgs; [
