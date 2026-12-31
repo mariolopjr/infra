@@ -64,6 +64,7 @@
             defaultProvider = "splash";
             defaultModel = "mistral-nano";
             defaultThinkingLevel = "low";
+            enabledModels = lib.mkBefore [ "splash/mistral-nano" ]; # the first one is what pi starts with
           };
           models.providers.splash = {
             baseUrl = "http://localhost:8000/v1";

@@ -62,6 +62,14 @@ in
         ];
         # Off, so that without the box extension there are no tools rather than unboxed ones
         pi.settings.defaultTools = [ ];
+        # What /model offers first; Tab there shows the rest. ChatGPT Plus and OpenCode Go, signed in with /login
+        pi.settings.enabledModels = [
+          "openai/gpt-6.3-astra"
+          "openai/gpt-6.2-sol"
+          "opencode-go/deepseek-v4.1-flash"
+          "opencode-go/kimi-k3.1-pro"
+        ];
+        pi.settings.modelThinkingLevels."openai/gpt-6.2-sol" = "medium";
         # Instructions, skills, commands and rules come from the files Claude Code uses
         home.file = {
           ".pi/agent/models.json".source = json.generate "pi-models.json" config.pi.models;
