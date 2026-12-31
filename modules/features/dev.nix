@@ -5,6 +5,7 @@
   den.aspects.dev.provides.to-users = {
     includes = with den.aspects; [
       claude
+      tasks
       ghostty
       yazi
       neovim-ide

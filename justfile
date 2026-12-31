@@ -81,6 +81,10 @@ test-lock-diff:
 test-claude-land:
     modules/features/claude/tests/bean-land-test.sh
 
+# Check tasks: its files, each command, and its lock
+test-tasks *sections:
+    nix shell --inputs-from . nixpkgs#flock nixpkgs#nushell -c nu modules/features/tasks/tests/tasks-test.nu {{ sections }}
+
 # Check pick-base builds on main or origin/main, whichever is ahead, and refuses diverged history
 test-pick-base:
     modules/features/updates/pick-base-test.sh
