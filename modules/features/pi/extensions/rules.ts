@@ -43,7 +43,7 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("before_agent_start", (event) => {
 		const always = rules.filter((rule) => rule.globs.length === 0);
-		if (always.length) return { systemPrompt: `${event.systemPrompt}\n\n${show(always)}` };
+		if (always.length) event.systemPromptOptions.sections.rules = show(always);
 	});
 
 	pi.on("tool_call", (event, ctx) => {

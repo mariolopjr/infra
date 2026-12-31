@@ -63,7 +63,7 @@ def results():
 
 
 def start(mode, *args):
-    env = {**os.environ, "PI_CODING_AGENT_DIR": str(agent), "PI_OFFLINE": "1"}
+    env = {**os.environ, "PI_CODING_AGENT_DIR": str(agent), "PI_OFFLINE": "1", "REX_BLOCK": "block:pi-test-pane"}
     return subprocess.Popen([pi, "--mode", mode, "--no-session", *args], cwd=repo, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
@@ -154,6 +154,7 @@ try:
     check("a command cannot pass for the reason", [line for line in titles[-1].split("\n") if line.lstrip().startswith("Why")] == ["Why: second line"], questions)
     prompt = system_prompt(requests[0])
     check("instructions, Ponytail and rules without paths are in the prompt", all(t in prompt for t in ("telegraphic", "PONYTAIL MODE ACTIVE", "ALWAYS-RULE")), prompt[:300])
+    check("and the Rex pane that pi runs in", "REX_BLOCK=block:pi-test-pane" in prompt and "with the outside tool" in prompt, prompt[-900:])
     check("rules with paths are not", "MONEY-RULE" not in prompt)
     names = [p.stem for p in (files / ".pi/agent/prompts").glob("*.md")] + [f"skill:{p.name}" for p in (files / ".pi/agent/skills").iterdir()]
     check(f"all {len(names)} commands and skills are listed", len(names) == 10 and set(names) <= set(commands), (names, commands))
@@ -164,6 +165,7 @@ try:
     script[:] = [("outside", {"command": f"touch {escape}", "reason": "x"})]
     process = start("json", "go")
     process.communicate(timeout=60)
+    check("no Rex pane in the prompt when nobody is there", "pi-test-pane" not in system_prompt(requests[-1]))
     check("outside is refused when nobody is there", "Nobody is here" in results()[0] and not escape.exists(), results())
 
     # As the driver will run a local model: all of pi inside, with its own settings and without the box extension

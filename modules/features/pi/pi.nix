@@ -69,15 +69,7 @@ in
             box = lib.getExe' box "box";
           };
           ".pi/agent/extensions/rules.ts".source = ./extensions/rules.ts;
-          ".pi/agent/AGENTS.md".source = pkgs.concatText "AGENTS.md" [
-            ../claude/CLAUDE.md
-            (pkgs.writeText "rex.md" ''
-
-              ## Rex
-
-              `rex` and your pane's id, `$REX_BLOCK`, only work in `outside` commands
-            '')
-          ];
+          ".pi/agent/AGENTS.md".source = ../claude/CLAUDE.md;
           ".pi/agent/APPEND_SYSTEM.md".source = pkgs.runCommand "APPEND_SYSTEM.md" { } ''
             install -D ${ponytail} home/.claude/ponytail/skills/ponytail/SKILL.md
             HOME=$PWD/home bash ${../claude/hooks/ponytail.sh} > $out
