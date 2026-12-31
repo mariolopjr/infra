@@ -23,10 +23,23 @@ in
     }:
     let
       json = pkgs.formats.json { };
+      # Runs a command that can only touch the repo it starts in
+      box = pkgs.runCommand "box" { buildInputs = [ pkgs.python3 ]; } ''
+        install -D ${pkgs.replaceVars ./box.py { git = lib.getExe pkgs.git; }} $out/libexec/box.py
+        install -D ${./box-bin/swift} $out/libexec/box-bin/swift
+        patchShebangs $out/libexec/box.py
+        mkdir $out/bin
+        ln -s $out/libexec/box.py $out/bin/box
+      '';
       mergeSettings = pkgs.writeShellApplication {
         name = "pi-settings";
         runtimeInputs = [ pkgs.jq ];
         text = builtins.readFile ../claude/activate-settings.sh;
+      };
+      ponytail = config.home.file.".claude/ponytail/skills/ponytail/SKILL.md".source;
+      link = dir: {
+        source = dir;
+        recursive = true;
       };
     in
     {
@@ -43,8 +56,38 @@ in
       };
 
       config = {
-        home.packages = [ pkgs.pi-coding-agent ];
-        home.file.".pi/agent/models.json".source = json.generate "pi-models.json" config.pi.models;
+        home.packages = [
+          box
+          pkgs.pi-coding-agent
+        ];
+        # Off, so that without the box extension there are no tools rather than unboxed ones
+        pi.settings.defaultTools = [ ];
+        # Instructions, skills, commands and rules come from the files Claude Code uses
+        home.file = {
+          ".pi/agent/models.json".source = json.generate "pi-models.json" config.pi.models;
+          ".pi/agent/extensions/box.ts".source = pkgs.replaceVars ./extensions/box.ts {
+            box = lib.getExe' box "box";
+          };
+          ".pi/agent/extensions/rules.ts".source = ./extensions/rules.ts;
+          ".pi/agent/AGENTS.md".source = pkgs.concatText "AGENTS.md" [
+            ../claude/CLAUDE.md
+            (pkgs.writeText "rex.md" ''
+
+              ## Rex
+
+              `rex` and your pane's id, `$REX_BLOCK`, only work in `outside` commands
+            '')
+          ];
+          ".pi/agent/APPEND_SYSTEM.md".source = pkgs.runCommand "APPEND_SYSTEM.md" { } ''
+            install -D ${ponytail} home/.claude/ponytail/skills/ponytail/SKILL.md
+            HOME=$PWD/home bash ${../claude/hooks/ponytail.sh} > $out
+            grep -q 'PONYTAIL MODE ACTIVE' $out
+          '';
+          ".pi/agent/prompts" = link ../claude/commands;
+          ".pi/agent/skills" = link ../claude/skills;
+          ".pi/agent/skills/ponytail-review/SKILL.md".source =
+            config.home.file.".claude/skills/ponytail-review/SKILL.md".source;
+        };
         home.activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run ${lib.getExe mergeSettings} ${json.generate "pi-settings.json" config.pi.settings} ~/.pi/agent/settings.json
         '';

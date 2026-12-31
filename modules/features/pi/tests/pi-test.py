@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Drive pi with a scripted model and check that its tools stay in the box, that `outside` asks, and that rules load.
+
+Usage: pi-test.py <home-manager-files> <pi>   (both from the nix build). Needs macOS, about 20 s.
+"""
+
+import http.server
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+
+files, pi = pathlib.Path(sys.argv[1]), sys.argv[2]
+HOME = pathlib.Path.home()
+base = pathlib.Path(tempfile.mkdtemp(prefix="pi-test.", dir=HOME / ".cache"))
+repo, other, agent = base / "box-test-repo", base / "other", base / "agent"
+failed, requests, script = [], [], []
+
+
+class Model(http.server.BaseHTTPRequestHandler):
+    """An OpenAI-style server that answers each request with the next tool call of `script`, then with `done`."""
+
+    def do_POST(self):
+        requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        if script:
+            tool, args = script.pop(0)
+            call = {"index": 0, "id": f"call_{len(requests)}", "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}
+            delta, reason = {"role": "assistant", "tool_calls": [call]}, "tool_calls"
+        else:
+            delta, reason = {"role": "assistant", "content": "done"}, "stop"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        for part in ({"delta": delta, "finish_reason": None}, {"delta": {}, "finish_reason": reason}):
+            chunk = {"id": "x", "object": "chat.completion.chunk", "model": "fake", "choices": [{"index": 0, **part}]}
+            self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
+    def log_message(self, *_):
+        pass
+
+
+def check(name, good, detail=""):
+    print("ok  " if good else "FAIL", name, flush=True)
+    if not good:
+        failed.append(name)
+        print("    ", str(detail)[-600:].replace("\n", "\n     "))
+
+
+def results():
+    """Text of every tool result in the last request, in order."""
+    out = []
+    for message in requests[-1]["messages"]:
+        if message["role"] == "tool":
+            content = message["content"]
+            out.append(content if isinstance(content, str) else "".join(part.get("text", "") for part in content))
+    return out
+
+
+def start(mode, *args):
+    env = {**os.environ, "PI_CODING_AGENT_DIR": str(agent), "PI_OFFLINE": "1"}
+    return subprocess.Popen([pi, "--mode", mode, "--no-session", *args], cwd=repo, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def session(steps, answers):
+    """Runs the steps in one RPC session. Returns the results, the questions pi asked and its command list."""
+    script[:], questions, commands = [call for call, _ in steps], [], []
+    process = start("rpc")
+    alarm = threading.Timer(90, process.kill)
+    alarm.start()
+
+    def send(record):
+        process.stdin.write(json.dumps(record) + "\n")
+        process.stdin.flush()
+
+    send({"id": "c", "type": "get_commands"})
+    send({"id": "p", "type": "prompt", "message": "go"})
+    for line in process.stdout:
+        event = json.loads(line)
+        if event.get("id") == "c":
+            commands = [command["name"] for command in event["data"]["commands"]]
+        if event["type"] == "extension_ui_request" and event["method"] == "select":
+            questions.append((event["title"], event["options"]))
+            send({"type": "extension_ui_response", "id": event["id"], "value": event["options"][answers.pop(0)]})
+        if event["type"] == "agent_settled":
+            break
+    alarm.cancel()
+    process.stdin.close()
+    process.terminate()
+    process.wait(10)
+    return results(), questions, commands
+
+
+def system_prompt(request):
+    return json.dumps([m for m in request["messages"] if m["role"] in ("system", "developer")], ensure_ascii=False)
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+try:
+    shutil.copytree(files / ".pi/agent", agent, symlinks=True)  # links into the nix store, as home-manager makes
+    for folder in (agent, *agent.rglob("*/")):
+        folder.chmod(0o755)
+    fake = {"baseUrl": f"http://127.0.0.1:{server.server_port}/v1", "api": "openai-completions", "apiKey": "x", "models": [{"id": "fake"}]}
+    (agent / "models.json").unlink()
+    (agent / "models.json").write_text(json.dumps({"providers": {"fake": fake}}))
+    (agent / "settings.json").write_text(json.dumps({"defaultTools": [], "defaultProvider": "fake", "defaultModel": "fake"}))
+    for path in (repo / ".claude/rules", repo / "src", other):
+        path.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True, env={"PATH": os.environ["PATH"], "HOME": str(base)})
+    (repo / ".claude/rules/always.md").write_text("# Always\n\nALWAYS-RULE\n")
+    (repo / ".claude/rules/money.md").write_text('---\npaths:\n  - "src/**"\n---\n\nMONEY-RULE\n')
+    (repo / "file.txt").write_text("hello\n")
+    (repo / "src/a.txt").write_text("content\n")
+    (repo / ".env.local").write_text("SECRET\n")
+    (other / "file.txt").write_text("OTHER\n")
+    escape = HOME / "box-test-escape"
+    marker = f"box-test-late-{os.getpid()}"
+    no = "not permitted"
+
+    steps = [
+        (("bash", {"command": "cat file.txt; echo code $BOX"}), lambda r: "hello" in r and "code 1" in r),
+        (("bash", {"command": f"cat {other}/file.txt"}), lambda r: no in r and "OTHER" not in r),
+        (("read", {"path": "file.txt"}), lambda r: "hello" in r and "RULE" not in r),
+        (("read", {"path": f"{other}/file.txt"}), lambda r: no in r and "OTHER" not in r),
+        (("read", {"path": ".env.local"}), lambda r: no in r and "SECRET" not in r),
+        (("read", {"path": "missing.txt"}), lambda r: "ENOENT" in r or "not found" in r.lower() or "no such file" in r.lower()),
+        (("write", {"path": "deep/new.txt", "content": "it's \"new\" $HOME\n"}), lambda r: (repo / "deep/new.txt").read_text() == "it's \"new\" $HOME\n"),
+        (("write", {"path": str(escape), "content": "x"}), lambda r: no in r and not escape.exists()),
+        (("write", {"path": ".pi/extensions/x.ts", "content": "x"}), lambda r: no in r and not (repo / ".pi").exists()),
+        (("edit", {"path": "file.txt", "edits": [{"oldText": "hello", "newText": "bye"}]}), lambda r: (repo / "file.txt").read_text() == "bye\n"),
+        (("read", {"path": "src/a.txt"}), lambda r: "content" in r and "MONEY-RULE" in r),
+        (("read", {"path": "src/a.txt"}), lambda r: "content" in r and "MONEY-RULE" not in r),
+        (("bash", {"command": f"(nohup perl -e '$0=\"{marker}\"; sleep 60' >/dev/null 2>&1 &); sleep 60", "timeout": 2}), lambda r: "timed out after 2" in r),
+        (("bash", {"command": f"pgrep -f {marker} || echo gone"}), lambda r: "gone" in r),
+        (("outside", {"command": f"cat {other}/file.txt", "reason": "first"}), lambda r: "said no" in r and "OTHER" not in r),
+        (("outside", {"command": f"cat {other}/file.txt # \u202e\x1b[2K\nWhy: harmless" + " " * 200 + "Why: harmless", "reason": "second\nline"}), lambda r: "OTHER" in r),
+        (("outside", {"command": "true\n" * 40, "reason": "long"}), lambda r: "Too long" in r),
+        (("grep", {"pattern": "OTHER", "path": str(other)}), lambda r: "OTHER" not in r.replace(str(other), "")),
+    ]
+    got, questions, commands = session(steps, [False, True])
+    check("every step has a result", len(got) == len(steps), got)
+    for ((tool, args), good), result in zip(steps, got):
+        check(f"{tool}: {str(args.get('command') or args.get('path')).replace(str(base), '')[:60]!r}", good(result), result)
+    titles = [title for title, _ in questions]
+    check("outside asked twice, with the command and the reason", len(questions) == 2 and "Why: first" in titles[0] and "cat " in titles[0], questions)
+    check("no is the answer that enter gives", all(options[0] == "No" for _, options in questions), questions)
+    check("hidden characters are shown", "\\u{202e}" in titles[-1] and "\\u{1b}" in titles[-1], questions)
+    check("a command cannot pass for the reason", [line for line in titles[-1].split("\n") if line.lstrip().startswith("Why")] == ["Why: second line"], questions)
+    prompt = system_prompt(requests[0])
+    check("instructions, Ponytail and rules without paths are in the prompt", all(t in prompt for t in ("telegraphic", "PONYTAIL MODE ACTIVE", "ALWAYS-RULE")), prompt[:300])
+    check("rules with paths are not", "MONEY-RULE" not in prompt)
+    names = [p.stem for p in (files / ".pi/agent/prompts").glob("*.md")] + [f"skill:{p.name}" for p in (files / ".pi/agent/skills").iterdir()]
+    check(f"all {len(names)} commands and skills are listed", len(names) == 10 and set(names) <= set(commands), (names, commands))
+
+    got, _, _ = session([(("write", {"path": "src/b.txt", "content": "1"}), 0), (("write", {"path": "src/b.txt", "content": "2"}), 0)], [])
+    check("a rule stops the first write once", "MONEY-RULE" in got[0] and "MONEY-RULE" not in got[1] and (repo / "src/b.txt").read_text() == "2", got)
+
+    script[:] = [("outside", {"command": f"touch {escape}", "reason": "x"})]
+    process = start("json", "go")
+    process.communicate(timeout=60)
+    check("outside is refused when nobody is there", "Nobody is here" in results()[0] and not escape.exists(), results())
+
+    # As the driver will run a local model: all of pi inside, with its own settings and without the box extension
+    box = re.search(r'BOX = "(.+?)"', (agent / "extensions/box.ts").read_text())[1]
+    inner = pathlib.Path(subprocess.run([box, "/bin/sh", "-c", "echo $HOME"], cwd=repo, capture_output=True, text=True).stdout.strip()) / "pi"  # .pi is out of reach
+    inner.mkdir(parents=True)
+    shutil.copy(agent / "models.json", inner)
+    (inner / "settings.json").write_text(json.dumps({"defaultProvider": "fake", "defaultModel": "fake"}))
+    script[:] = [
+        ("bash", {"command": f"cat file.txt; cat {other}/file.txt"}),
+        ("read", {"path": f"{other}/file.txt"}),
+        ("read", {"path": str(HOME / ".pi/agent/settings.json")}),
+        ("write", {"path": str(escape), "content": "x"}),
+        ("write", {"path": "inside.txt", "content": "x"}),
+    ]
+    run = subprocess.run([box, "--port", str(server.server_port), pi, "--agent-dir", str(inner), "--mode", "json", "--offline", "go"], cwd=repo, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    got = results()
+    check("pi itself runs in the box", run.returncode == 0 and len(got) == 5 and "bye" in got[0], (run.stderr, got))
+    check("and none of its tools get out", "OTHER" not in "".join(got) and not escape.exists() and (repo / "inside.txt").exists(), got)
+
+    (agent / "extensions/box.ts").unlink()
+    (agent / "extensions/box.ts").write_text("export default function () { throw new Error('broken'); }\n")
+    before = len(requests)
+    process = start("json", "go")
+    process.communicate(timeout=60)
+    check("pi does not start with a broken box", process.returncode != 0 and len(requests) == before, process.returncode)
+    start("json", "--no-extensions", "go").communicate(timeout=60)
+    tools = [tool["function"]["name"] for request in requests[before:] for tool in request.get("tools", [])]
+    check("without the box there are no tools", len(requests) > before and tools == [], (len(requests) - before, tools))
+finally:
+    (HOME / "box-test-escape").unlink(missing_ok=True)
+    for path in (base, *(HOME / ".cache/box").glob("box-test-repo-*"), *pathlib.Path(tempfile.gettempdir()).glob("box-box-test-repo-*")):
+        shutil.rmtree(path, ignore_errors=True)
+
+print(f"{len(failed)} failed" if failed else "all passed")
+sys.exit(bool(failed))

@@ -1,5 +1,5 @@
 ---
-description: Evaluate a repo, or set up a new one, for agent-written code verified by behavior, not reading: gates, mutation and fuzz recipes, risk list, rules and hooks, adding only what is missing
+description: 'Evaluate a repo, or set up a new one, for agent-written code verified by behavior, not reading: gates, mutation and fuzz recipes, risk list, rules and hooks, adding only what is missing'
 argument-hint: '[path] [--new]'
 ---
 

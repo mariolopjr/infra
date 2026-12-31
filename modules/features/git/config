@@ -13,6 +13,9 @@ allowedSignersFile = ~/.ssh/allowed_signers
 program = git-ssh-sign
 [commit]
 gpgsign = true
+# A folder with git's files in it but no .git, which anyone can put in a repo, would run its own config on `git status`
+[safe]
+bareRepository = explicit
 [pull]
 rebase = true
 [tag]

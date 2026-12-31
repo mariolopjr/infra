@@ -56,7 +56,10 @@
                   home.file.".local/bin/rex".source =
                     "${rexApp}/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
                   # Nix controls when to update.
-                  targets.darwin.defaults."com.superlogical.rex".SUEnableAutomaticChecks = false;
+                  targets.darwin.defaults."com.superlogical.rex" = {
+                    SUEnableAutomaticChecks = false;
+                    SUAutomaticallyUpdate = false;
+                  };
                 };
             }
         )
