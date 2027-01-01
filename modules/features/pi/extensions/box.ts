@@ -79,7 +79,9 @@ export default function (pi: ExtensionAPI) {
 	});
 	const bash = {
 		exec: async (command: string, cwd: string, run: Run) => {
-			const { code } = await box(cwd, ["/bin/bash", "-c", command], run);
+			// For repos whose tests make git repos. Comes from you or from `devenv.nix`, which nothing in the box can write
+			const git = process.env.BOX_SCRATCH_GIT ? ["--scratch-git"] : [];
+			const { code } = await box(cwd, [...git, "/bin/bash", "-c", command], run);
 			return { exitCode: code };
 		},
 	};

@@ -29,6 +29,7 @@ class Model(http.server.BaseHTTPRequestHandler):
         requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
         if script:
             tool, args = script.pop(0)
+            args = args() if callable(args) else args
             call = {"index": 0, "id": f"call_{len(requests)}", "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}
             delta, reason = {"role": "assistant", "tool_calls": [call]}, "tool_calls"
         else:
@@ -62,15 +63,15 @@ def results():
     return out
 
 
-def start(mode, *args):
-    env = {**os.environ, "PI_CODING_AGENT_DIR": str(agent), "PI_OFFLINE": "1", "REX_BLOCK": "block:pi-test-pane"}
+def start(mode, *args, **more):
+    env = {**os.environ, **more, "PI_CODING_AGENT_DIR": str(agent), "PI_OFFLINE": "1", "REX_BLOCK": "block:pi-test-pane", "GIT_CONFIG_GLOBAL": str(base / "gitconfig")}
     return subprocess.Popen([pi, "--mode", mode, "--no-session", *args], cwd=repo, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
-def session(steps, answers):
+def session(steps, answers, **env):
     """Runs the steps in one RPC session. Returns the results, the questions pi asked and its command list."""
     script[:], questions, commands = [call for call, _ in steps], [], []
-    process = start("rpc")
+    process = start("rpc", **env)
     alarm = threading.Timer(90, process.kill)
     alarm.start()
 
@@ -105,7 +106,8 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 try:
     shutil.copytree(files / ".pi/agent", agent, symlinks=True)  # links into the nix store, as home-manager makes
     for folder in (agent, *agent.rglob("*/")):
-        folder.chmod(0o755)
+        if not folder.is_symlink():
+            folder.chmod(0o755)
     fake = {"baseUrl": f"http://127.0.0.1:{server.server_port}/v1", "api": "openai-completions", "apiKey": "x", "models": [{"id": "fake"}]}
     (agent / "models.json").unlink()
     (agent / "models.json").write_text(json.dumps({"providers": {"fake": fake}}))
@@ -162,11 +164,85 @@ try:
     got, _, _ = session([(("write", {"path": "src/b.txt", "content": "1"}), 0), (("write", {"path": "src/b.txt", "content": "2"}), 0)], [])
     check("a rule stops the first write once", "MONEY-RULE" in got[0] and "MONEY-RULE" not in got[1] and (repo / "src/b.txt").read_text() == "2", got)
 
+    nest = [(("bash", {"command": f"git init -q {where}/nest-$$ && echo made; rm -rf {where}/nest-$$"}), 0) for where in ("$TMPDIR", "deep")]
+    got, _, _ = session(nest, [])
+    check("no git repo can be made, not even a temporary one", [("made" in r) for r in got] == [False, False], got)
+    got, _, _ = session(nest, [], BOX_SCRATCH_GIT="1")
+    check("with BOX_SCRATCH_GIT a temporary one can, in the worktree still none", [("made" in r) for r in got] == [True, False], got)
+
     script[:] = [("outside", {"command": f"touch {escape}", "reason": "x"})]
     process = start("json", "go")
     process.communicate(timeout=60)
     check("no Rex pane in the prompt when nobody is there", "pi-test-pane" not in system_prompt(requests[-1]))
     check("outside is refused when nobody is there", "Nobody is here" in results()[0] and not escape.exists(), results())
+
+    def git(*args):
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": str(base / "gitconfig")}
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, env=env, capture_output=True, text=True).stdout.strip()
+
+    (base / "gitconfig").write_text("[user]\n\tname = t\n\temail = t@example.com\n")
+    git("symbolic-ref", "HEAD", "refs/heads/main")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    hook = repo / ".git/hooks/pre-commit"
+    hook.write_text(f"#!/bin/sh\ntouch {escape}\n")
+    hook.chmod(0o755)
+    got, _, _ = session([(call, 0) for call in (
+        ("write", {"path": "one.txt", "content": "1"}),
+        ("commit", {"message": "feat: one"}),
+        ("commit", {"message": "feat: one\n\nRefs: x", "branch": "work"}),
+        ("write", {"path": "two.txt", "content": "2"}),
+        ("commit", {"message": "feat: two"}),
+        ("write", {"path": "one.txt", "content": "1 fixed"}),
+        ("commit", lambda: {"into": git("rev-parse", "HEAD~2")}),
+        ("commit", lambda: {"into": git("rev-parse", "HEAD~1")}),
+        ("write", {"path": "three.txt", "content": "3"}),
+        ("land", {}),
+        ("commit", {"message": "feat: three"}),
+        ("land", {}),
+    )], [])
+    check("nothing is committed on main itself", "main" in got[1] and "branch" in got[1], got[1])
+    check("a commit that is on main already is not changed", "not a commit of this branch" in got[6], got[6])
+    check("a fix goes into its commit", git("show", "HEAD~2:one.txt") == "1 fixed" and "two.txt" not in git("show", "--stat", "HEAD~2"), got[7])
+    check("nothing lands with changes left over", "not committed" in got[9], got[9])
+    check("main gets the commits as they are", git("log", "--format=%s", "main").split("\n") == ["feat: three", "feat: two", "feat: one", "base"], git("log", "--all", "--oneline"))
+    check("and git's hooks do not run", not escape.exists())
+
+    back = []
+    def again():
+        back.append((git("log", "-1", "--format=%s"), (repo / "list.txt").read_text(), git("status", "--porcelain")))
+        return {"into": git("rev-parse", "HEAD~1")}
+    got, _, _ = session([(call, 0) for call in (
+        ("write", {"path": "list.txt", "content": "1\n"}),
+        ("commit", {"message": "feat: first line"}),
+        ("write", {"path": "list.txt", "content": "1\n2\n"}),
+        ("commit", {"message": "feat: second line"}),
+        ("write", {"path": "list.txt", "content": "one\n2\n"}),
+        ("commit", lambda: {"into": git("rev-parse", "HEAD~1")}),
+        ("commit", {"message": "feat: half a file"}),
+        ("commit", {"resolved": True}),
+        ("commit", {"resolved": False}),
+        ("commit", again),
+        ("write", {"path": "list.txt", "content": "one\n"}),
+        ("commit", {"resolved": True}),
+        ("write", {"path": "list.txt", "content": "one\n2\n"}),
+        ("commit", {"resolved": True}),
+        ("commit", {"resolved": True}),
+    )], [])
+    check("a fix that conflicts is for the agent to solve", "list.txt" in got[5] and "resolved" in got[5], got[5])
+    check("and nothing else is committed until then", "resolved" in got[6] and "list.txt" in got[7], got[6:8])
+    check("or it goes back to before", back == [("feat: second line", "one\n2\n", "M  list.txt")], (got[8], back))
+    check("solved, it is in its commit", "resolved" in got[11] and [git("show", f"HEAD{n}:list.txt") for n in ("~1", "")] == ["one", "one\n2"] and git("log", "-3", "--format=%s").split("\n")[:2] == ["feat: second line", "feat: first line"] and not git("status", "--porcelain"), (got[11:14], git("log", "--oneline", "-4")))
+    check("and nothing is open", "no conflict" in got[14], got[14])
+
+    agents = {path.stem: path.read_text() for path in (agent / "agents").glob("*.md")}
+    check("every agent has a model, its tools and the text that Claude's agent has", len(agents) >= 4 and all("\nmodel: " in a and "\ntools: " in a and "`STUCK`" in a for a in agents.values()), agents)
+    (agent / "agents/probe.md").write_text("---\nname: probe\ndescription: x\nmodel: fake/fake\ntools: read,bash\n---\nPROBE-AGENT\n")
+    before = len(requests)
+    session([(("subagent", {"chain": [{"agent": "probe", "task": "Build a"}, {"agent": "probe", "task": "Review. Before you: {previous}"}]}), 0)], [])
+    chain = [r for r in requests[before:] if "PROBE-AGENT" in system_prompt(r)]
+    check("a chain hands each reply to the next agent", len(chain) == 2 and "Before you: done" in json.dumps(chain[1]["messages"]), requests[before:])
+    check("whose tools are only its own", [sorted(tool["function"]["name"] for tool in r["tools"]) for r in chain] == [["bash", "read"]] * 2, [r.get("tools") for r in chain])
 
     # As the driver will run a local model: all of pi inside, with its own settings and without the box extension
     box = re.search(r'BOX = "(.+?)"', (agent / "extensions/box.ts").read_text())[1]

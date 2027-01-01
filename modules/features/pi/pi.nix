@@ -37,6 +37,22 @@ in
         text = builtins.readFile ../claude/activate-settings.sh;
       };
       ponytail = config.home.file.".claude/ponytail/skills/ponytail/SKILL.md".source;
+      # The same text as Claude's agent of that name, with what is different in the sandbox
+      agentFile =
+        name: agent:
+        pkgs.writeText "${name}.md" ''
+          ---
+          name: ${name}
+          description: ${builtins.toJSON agent.description}
+          model: ${agent.model}
+          tools: ${agent.tools}
+          ---
+          ${lib.last (lib.splitString "\n---\n" (builtins.readFile ../claude/agents/${agent.like}.md))}
+          You work in a sandbox without network. Scratch files go to `$TMPDIR` (`mktemp`), not to `/tmp`. Git can be read as usual (`git log`, `git show`, `git diff`), and only the tool `commit` writes to it. `devenv.nix` and `.envrc` cannot be changed. A task that needs more than that is `STUCK`.
+          ${lib.optionalString (agent.like == "coder") ''
+
+            Before you commit, write what you leave open into the epic too: `tasks note <epic id> "..."`. When you fix, the notes of the epic are findings as well: `tasks show <epic id>`.
+          ''}'';
       link = dir: {
         source = dir;
         recursive = true;
@@ -52,6 +68,30 @@ in
           inherit (json) type;
           default = { };
           description = "~/.pi/agent/models.json.";
+        };
+        agents = lib.mkOption {
+          type = lib.types.attrsOf (
+            lib.types.submodule {
+              options = {
+                model = lib.mkOption { type = lib.types.str; };
+                description = lib.mkOption {
+                  type = lib.types.str;
+                  description = "What it is good for. /milestone picks by this.";
+                };
+                like = lib.mkOption {
+                  type = lib.types.str;
+                  default = "coder";
+                  description = "The agent of Claude Code that it shares its text with.";
+                };
+                tools = lib.mkOption {
+                  type = lib.types.str;
+                  default = "read,bash,edit,write,commit";
+                };
+              };
+            }
+          );
+          default = { };
+          description = "Agents for the subagent tool.";
         };
       };
 
@@ -70,24 +110,54 @@ in
           "opencode-go/kimi-k3.1-pro"
         ];
         pi.settings.modelThinkingLevels."openai/gpt-6.2-sol" = "medium";
-        # Instructions, skills, commands and rules come from the files Claude Code uses
-        home.file = {
-          ".pi/agent/models.json".source = json.generate "pi-models.json" config.pi.models;
-          ".pi/agent/extensions/box.ts".source = pkgs.replaceVars ./extensions/box.ts {
-            box = lib.getExe' box "box";
+        pi.agents = {
+          deepseek = {
+            model = "opencode-go/deepseek-v4.1-flash:high";
+            description = "Quick and cheap, the default. Follows a written design well. Takes the first way that passes, and misses what nobody told it";
           };
-          ".pi/agent/extensions/rules.ts".source = ./extensions/rules.ts;
-          ".pi/agent/AGENTS.md".source = ../claude/CLAUDE.md;
-          ".pi/agent/APPEND_SYSTEM.md".source = pkgs.runCommand "APPEND_SYSTEM.md" { } ''
-            install -D ${ponytail} home/.claude/ponytail/skills/ponytail/SKILL.md
-            HOME=$PWD/home bash ${../claude/hooks/ponytail.sh} > $out
-            grep -q 'PONYTAIL MODE ACTIVE' $out
-          '';
-          ".pi/agent/prompts" = link ../claude/commands;
-          ".pi/agent/skills" = link ../claude/skills;
-          ".pi/agent/skills/ponytail-review/SKILL.md".source =
-            config.home.file.".claude/skills/ponytail-review/SKILL.md".source;
+          sol-medium = {
+            model = "openai/gpt-6.2-sol:medium";
+            description = "Costs about six times as much as deepseek. Work across several layers, with the design written down";
+          };
+          sol-high = {
+            model = "openai/gpt-6.2-sol:high";
+            description = "The most expensive. Work that needs choices made while it is written, and findings that another agent left";
+          };
+          reviewer = {
+            model = "openai/gpt-6.3-astra:high";
+            description = "Reviews finished commits of a milestone it has not seen before, and then the fixes";
+            like = "reviewer";
+            tools = "read,bash";
+          };
         };
+        # Instructions, skills, commands and rules come from the files Claude Code uses
+        home.file =
+          lib.mapAttrs' (
+            name: agent: lib.nameValuePair ".pi/agent/agents/${name}.md" { source = agentFile name agent; }
+          ) config.pi.agents
+          // {
+            ".pi/agent/models.json".source = json.generate "pi-models.json" config.pi.models;
+            ".pi/agent/extensions/box.ts".source = pkgs.replaceVars ./extensions/box.ts {
+              box = lib.getExe' box "box";
+            };
+            ".pi/agent/extensions/rules.ts".source = ./extensions/rules.ts;
+            ".pi/agent/extensions/commit.ts".source = pkgs.replaceVars ./extensions/commit.ts {
+              git = lib.getExe pkgs.git;
+            };
+            # Comes with pi as an example. Runs agents, alone or in a chain
+            ".pi/agent/extensions/subagent".source =
+              "${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo/examples/extensions/subagent";
+            ".pi/agent/AGENTS.md".source = ../claude/CLAUDE.md;
+            ".pi/agent/APPEND_SYSTEM.md".source = pkgs.runCommand "APPEND_SYSTEM.md" { } ''
+              install -D ${ponytail} home/.claude/ponytail/skills/ponytail/SKILL.md
+              HOME=$PWD/home bash ${../claude/hooks/ponytail.sh} > $out
+              grep -q 'PONYTAIL MODE ACTIVE' $out
+            '';
+            ".pi/agent/prompts" = link ../claude/commands;
+            ".pi/agent/skills" = link ../claude/skills;
+            ".pi/agent/skills/ponytail-review/SKILL.md".source =
+              config.home.file.".claude/skills/ponytail-review/SKILL.md".source;
+          };
         home.activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run ${lib.getExe mergeSettings} ${json.generate "pi-settings.json" config.pi.settings} ~/.pi/agent/settings.json
         '';

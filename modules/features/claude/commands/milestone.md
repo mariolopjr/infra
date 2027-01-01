@@ -33,7 +33,9 @@ Split the work into tasks, under epics when there is more than one theme. **A ta
 
 A later task that makes a line in them wrong also changes that line: say so in the task. A repo that already has code gets none of these.
 
-**Show the owner the breakdown and wait for a yes.** A tree of the epics and tasks. For each task one line with what it changes, its agent, and whether Mistral could do it. Then the design in a few sentences, and the calls you want ruled on, each with your recommendation. Change it until the owner agrees. Only then create the tasks with `tasks create -` (`tasks help plan` shows how; your bodies have the shape below instead), and commit them on the branch of the first epic. **The session that builds is a new one and knows only what is written:** the milestone holds the design with its reasons, and what the owner ruled. Then stop, and tell the owner to clear the session (`/clear` in Claude Code, `/new` in pi) and to start the work with `/milestone <id>`.
+**Show the owner the breakdown and wait for a yes.** A tree of the epics and tasks. For each task one line with what it changes, its agent, and whether Mistral could do it. Then the design in a few sentences, and the calls you want ruled on, each with your recommendation. Change it until the owner agrees. Only then create the tasks with `tasks create -` (`tasks help plan` shows how; your bodies have the shape below instead), and commit them on a new branch. **The session that builds is a new one and knows only what is written:** the milestone holds the design with its reasons, and what the owner ruled. Then stop, and tell the owner to clear the session (`/clear` in Claude Code, `/new` in pi) and to start the work with `/milestone <id>`.
+
+**In pi the agents work in a sandbox:** no network, and they cannot change `devenv.nix`. So do these yourself before the tasks are committed, with `outside`, while the owner is there: set up `devenv.nix`, with `env.BOX_SCRATCH_GIT = "1"` when tests make git repos, and fetch every new dependency. Then the owner starts pi again in the folder, so that it has the tools.
 
 The body of a task is all that its agent gets:
 
@@ -50,7 +52,7 @@ No code, no general advice, nothing the agent will see for itself. The design is
 
 From here you stay out of the work. You do not read diffs, run tests or check findings: the agents do, for a fraction of what it costs you.
 
-Go epic by epic, each on its own branch. **One epic is one call that runs by itself:** each task with its agent, a review, the fixes, and the check of the fixes. The fixer is the strongest agent of the epic.
+Go epic by epic on the branch with the tasks. **One epic is one call that runs by itself:** each task with its agent, a review, the fixes, and the check of the fixes. The fixer is the strongest agent of the epic.
 
 - Claude Code: the tool `Workflow` with `name: "epic"` and `args: {"epic": "<id>", "tasks": [{"id": "<id>", "agent": "<agent>"}], "fixer": "<agent>"}`.
 - pi: the tool `subagent` with a chain: for each task its agent with `Build <id>. Before you: {previous}`, then `reviewer` with `Review epic <id>: the commits of main..HEAD`, the fixer with `Fix for epic <id>: {previous}`, and `reviewer` with `Check the fixes for epic <id>: {previous}`.
@@ -59,8 +61,8 @@ Add nothing to these messages. What an agent needs is in its task, how it works 
 
 What comes back starts with one word, or names who is stuck:
 
-- `CLEAN`: look at what the coders left open. What needs a change goes into a later task, or to the fixer and `reviewer` now; nothing is only remembered. Then fast-forward main (the tool `land`, where you have it) and call the next epic.
-- `FINDINGS`: two rounds of fixes did not do it, so it is the design. Treat it as stuck.
+- `CLEAN`: look at what the coders left open (in pi: the notes of the epic). What needs a change goes into a later task, or to the fixer and `reviewer` now; nothing is only remembered. Then fast-forward main (the tool `land`, where you have it) and call the next epic.
+- `FINDINGS`: in pi, call the fixes and their check once more, with a stronger fixer. Still there, or in Claude Code, where that was done already: it is the design. Treat it as stuck.
 - `STUCK`: an agent found that the design does not hold. This is yours. Read what you need to decide, change this task and every later one that stood on the same mistake, and call again with the tasks that are left.
 
 Your changes in `.tasks` need no commit of their own: the next agent's commit takes them along.

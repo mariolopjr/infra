@@ -219,7 +219,7 @@ def main():
     parser.add_argument("--port", type=int, action="append", default=[], help="let it reach this port on this Mac")
     parser.add_argument("--env", action="append", default=[], metavar="NAME", help="pass this variable too")
     parser.add_argument("--memory", type=float, default=8, metavar="GB", help="kill a program over this size (default 8)")
-    parser.add_argument("--scratch-git", action="store_true", help="allow whole repos in its temp folder. One could be moved into the worktree, so use it for test runs only")
+    parser.add_argument("--scratch-git", action="store_true", help="allow whole repos in its temp folder. One could be moved into the worktree, so use it only for repos whose tests need it")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if not args.command:

@@ -66,6 +66,10 @@
             defaultThinkingLevel = "low";
             enabledModels = lib.mkBefore [ "splash/mistral-nano" ]; # the first one is what pi starts with
           };
+          agents.mistral = {
+            model = "splash/mistral-nano:low";
+            description = "Runs on this Mac and costs nothing, one at a time. Small tasks with few files, the design fully written down and a test that shows when it is right";
+          };
           models.providers.splash = {
             baseUrl = "http://localhost:8000/v1";
             api = "openai-completions";
