@@ -1,67 +1,78 @@
 ---
-description: Run a planned milestone end to end with no owner input - each ready task through /implement, /review-gauntlet and /land one at a time, then /gate for the owner
-argument-hint: <milestone-id>
+description: Take a milestone, or an idea for one, from talk to main. Designs and splits it, shows the breakdown for a yes, hands it to agents that build and review, and reports
+argument-hint: <milestone id, or an idea>
 disable-model-invocation: true
 ---
 
-Milestone: `$ARGUMENTS`
+The milestone, or the idea for one: $ARGUMENTS
 
-You are the coordinator. You run in the main checkout on `main` and never
-write product code. `/implement`, `/review-gauntlet` and `/land` do the work
-and their agents run in the background; you schedule and report.
+You are its architect: you understand, design, split and hand off. Agents build and review. Use the agents you have there by name; each one's description says what it is good for.
 
-## Start
+**Its tasks are written already?** Then the owner has said yes, and an earlier session did the planning. Read the milestone and its epics with `tasks show`, and go on under `Hand off` with the first epic that is not done. Leave the code alone.
 
-- `beans show --json <id>`. No tasks under it: stop and point to `/plan <id>`.
-- Open `decision` beans the owner has ruled on since the last gate: turn each
-  ruling into a task (`/plan`'s task shape) under an epic named `Gate
-  rulings`, then run them like any other task.
-- `git tag <id>-start` if it does not exist; `/gate` diffs against it.
-- Set the milestone `in-progress`. Commit bean-only changes on main as
-  `chore(beans): ...`.
-- Run log: `~/.claude/scripts/claude-bean runlog <id>`, one line per event (launched, reviewed,
-  failed, prevention filed, landed). `/review-gauntlet` and `/land` append
-  their own lines. It survives summarization; read it to resume.
+**An idea and no milestone yet?** Talk it through first. Read the code it would touch, so that you ask only what the code cannot answer. Ask what changes the design together in one round, each question with your recommendation, and offer alternatives only where there is a real trade-off. Say so when it is really two milestones, or not worth doing. Go back and forth for as long as the owner likes, and write nothing down yet: an idea may end as talk. When the owner agrees on the milestone, write it with `tasks create`: the goal, what it is not, the state that means it is done, the design, and exact values where they matter. A repo without `.tasks/` gets that folder then.
 
-## Schedule
+**A document, or an idea too big for one milestone?** Have `coder` write each page as markdown under `docs/spec/`, complete and not summarized, one agent for each. Then read all of it once, settle with the owner what it leaves open, and write one milestone for each piece that can go to main by itself, in order. Each names the sections it is built from, by file and heading, and does not repeat them. Then stop: each is planned in a session of its own.
 
-One task at a time: when the last one lands, start the next ready one.
-Parallel builds starve each other, and one task at a time is easier to
-review.
+## Understand
 
-- Ready: `~/.claude/scripts/claude-bean ready <milestone>`, oldest first:
-  tasks under it, `todo`, unblocked up the parent chain, no worktree. Take
-  the first.
-- Per task: `/implement <task>`, then `/review-gauntlet <task>`, then `/land
-  <task>`. Each is done when it reports; the next starts only on a pass.
-- A step that fails or stops: retry it once with the reason. A second
-  failure: tag the bean `needs-owner`, add a `## Blocked` note, leave the
-  worktree, and continue with other work. Dependents wait.
+Read the milestone with `tasks show`, the sections it names and no others, the repo's rules, the code it touches and everything that calls that code. Go on until you can say how it works now and which design fits it. Try each outside program or API that the design leans on, with an awkward case and not only a plain one: that is where designs fail. This is your job: an agent knows only what you write down for it.
 
-Agents never wait on the owner. Product or taste forks become `decision`
-beans (`-s draft --tag decision --parent <milestone>`, options and a
-recommendation) and work continues on the recommendation; reversible calls
-are made and recorded in the bean's `## Decisions`.
+## Split
 
-## End
+Split the work into tasks, under epics when there is more than one theme. **A task is one commit that a person can review in one sitting:** one idea, tests included, and everything passes after it. Order them so that each stands on the one before. Then take out every task, type, option and setting that the milestone works without: an agent builds what its task says and cannot do this for you. In a repo without `devenv.nix` or `just verify`, the first task makes what is missing: the tools, then a recipe for format, lint and tests.
 
-When nothing is in flight and nothing is ready, run `/gate <id>`. The owner
-rules on its report. A follow-up `/milestone <id>` turns the rulings into
-tasks and runs them; a gate with no open decisions is the owner's close.
+**A new repo also gets its guides**, right after the tools, in a task of their own. Short, written from the design, nothing said twice, no task ids and no rejected designs:
 
-## Close
+- `AGENTS.md`: what the repo is, its commands, the rules no check enforces, `Human gates`, and a link to each file below. `CLAUDE.md` is a symlink to it.
+- `README.md`: what it does and how to run it, for a person.
+- `ARCHITECTURE.md`: the parts, what each one owns, and what must always hold.
+- `DESIGN.md`: what the user sees and does, and why it works that way.
+- `CODE_QUALITY.md`: what good code and a good test are here.
+- `SECURITY.md`: only when it takes input it cannot trust, holds secrets or uses a network.
 
-After the owner's close, clean the milestone's beans so agents never read
-stale plans:
+A later task that makes a line in them wrong also changes that line: say so in the task. A repo that already has code gets none of these.
 
-- Find every reference to the milestone's descendant beans in the remaining
-  beans (`blocked_by` edges and body text). Replace each with the
-  information it carried (a code path, a rule stated inline). A bean in a
-  live worktree is fixed there by its agent, not on main.
-- `beans delete -f <id>...` every epic, task, bug and decision bean under the
-  milestone.
-- Rewrite the milestone bean to a closing line plus a short `## Built` list
-  that points at code areas. No rulings: they live in code, tests, the docs
-  or open beans.
-- Commit as `chore(beans): delete the <milestone> task beans` with `Refs:
-  <milestone>`.
+**Show the owner the breakdown and wait for a yes.** A tree of the epics and tasks. For each task one line with what it changes, its agent, and whether Mistral could do it. Then the design in a few sentences, and the calls you want ruled on, each with your recommendation. Change it until the owner agrees. Only then create the tasks with `tasks create -` (`tasks help plan` shows how; your bodies have the shape below instead), and commit them on the branch of the first epic. **The session that builds is a new one and knows only what is written:** the milestone holds the design with its reasons, and what the owner ruled. Then stop, and tell the owner to clear the session (`/clear` in Claude Code, `/new` in pi) and to start the work with `/milestone <id>`.
+
+The body of a task is all that its agent gets:
+
+- `Agent:` the cheapest one that will get it right, and why in a few words. `Mistral:` yes or no, whether a small local model could do it. It can when the design is fully written down, the files are few and a test shows when it is right.
+- **Result:** what is true afterwards, as someone who uses the program would see it.
+- **How:** the design you chose, and the functions and types to use, by path and name, with the signature of each new one. If there is a tempting wrong way, name it and say what breaks.
+- **Stays:** what must not change.
+- **Tests:** the behavior each one shows, the file, and an existing test to write it like. What must always hold gets a test with random input against a slow, obvious version.
+- **Shows it is done:** one command.
+
+No code, no general advice, nothing the agent will see for itself. The design is complete here: an agent that still has to choose between two designs got an unfinished task.
+
+## Hand off
+
+From here you stay out of the work. You do not read diffs, run tests or check findings: the agents do, for a fraction of what it costs you.
+
+Go epic by epic, each on its own branch. **One epic is one call that runs by itself:** each task with its agent, a review, the fixes, and the check of the fixes. The fixer is the strongest agent of the epic.
+
+- Claude Code: the tool `Workflow` with `name: "epic"` and `args: {"epic": "<id>", "tasks": [{"id": "<id>", "agent": "<agent>"}], "fixer": "<agent>"}`.
+- pi: the tool `subagent` with a chain: for each task its agent with `Build <id>. Before you: {previous}`, then `reviewer` with `Review epic <id>: the commits of main..HEAD`, the fixer with `Fix for epic <id>: {previous}`, and `reviewer` with `Check the fixes for epic <id>: {previous}`.
+
+Add nothing to these messages. What an agent needs is in its task, how it works is in its own file.
+
+What comes back starts with one word, or names who is stuck:
+
+- `CLEAN`: look at what the coders left open. What needs a change goes into a later task, or to the fixer and `reviewer` now; nothing is only remembered. Then fast-forward main (the tool `land`, where you have it) and call the next epic.
+- `FINDINGS`: two rounds of fixes did not do it, so it is the design. Treat it as stuck.
+- `STUCK`: an agent found that the design does not hold. This is yours. Read what you need to decide, change this task and every later one that stood on the same mistake, and call again with the tasks that are left.
+
+Your changes in `.tasks` need no commit of their own: the next agent's commit takes them along.
+
+Stop for the owner only when the milestone contradicts itself, or the new design is not what they said yes to. Work that touches an area the repo lists under `Human gates` is still done, and goes on the owner's list. Tell the owner where things are once per epic, in two or three lines.
+
+## Report
+
+When all epics are on main, read `git log` of the milestone with its stats, and nothing more, and reply with this and nothing else, in at most 500 words. It is read in a terminal, so write markdown. Diagrams are `mermaid` blocks in pi, which draws them: top to bottom, with short labels, so that they stay under 90 columns. In Claude Code draw them as plain text.
+
+- **How it works now:** the design as built, for someone who will own it, and the command that starts it. A diagram when parts talk to each other.
+- **Rulings:** only what changes something the owner said yes to, or what they will notice when they use it. For each one its commit, the reason, and what you recommend when it is still open. The number of all others: they are in the commit bodies.
+- **For you to review:** every change in an area under `Human gates`, and every one you would look at yourself before shipping, with its commit and what to look for. What nobody tested. What you do not know.
+
+When the owner accepts it: `tasks close <milestone> --dry-run`, then without it, and commit.

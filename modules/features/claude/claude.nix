@@ -79,6 +79,7 @@ in
                 "rules"
                 "scripts"
                 "skills"
+                "workflows"
               ]
               (d: {
                 target = ".claude/${d}";

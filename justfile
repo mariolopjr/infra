@@ -81,6 +81,10 @@ test-lock-diff:
 test-claude-land:
     modules/features/claude/tests/bean-land-test.sh
 
+# Check the order in which Claude's epic workflow calls its agents, with made-up ones
+test-claude-epic:
+    nix shell --inputs-from . nixpkgs#nodejs -c node modules/features/claude/tests/epic-test.mjs
+
 # Check tasks: its files, each command, and its lock
 test-tasks *sections:
     nix shell --inputs-from . nixpkgs#flock nixpkgs#nushell -c nu modules/features/tasks/tests/tasks-test.nu {{ sections }}

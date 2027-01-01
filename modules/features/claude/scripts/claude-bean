@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# claude-bean <cmd> ...: the bean and worktree facts /implement, /review-gauntlet, /land and /milestone share.
+# claude-bean <cmd> ...: the bean and worktree facts /implement, /review-gauntlet, /land and /gate share.
 #   base <id>        branch task/<id> stacks on: its stackParent, else the nearest unlanded task branch
 #                    it contains (recorded as stackParent), else main. Exit 3 when two candidates diverge.
 #   check <id>       print the worktree path when it is on task/<id>, clean, with commits over its base
