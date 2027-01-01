@@ -1,7 +1,7 @@
 ---
 name: Explore
 description: Fast read-only codebase search. Use to find files by pattern, grep for symbols or keywords, or answer "where is X defined / what references Y". Not for code review, auditing, or open-ended analysis — it reads excerpts, not whole files. Specify breadth: "quick" (one targeted lookup), "medium", or "very thorough" (multiple locations and naming conventions).
-model: haiku
+model: opus
 effort: low
 tools: Glob, Grep, Read
 maxTurns: 15
