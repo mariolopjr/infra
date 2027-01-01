@@ -2,6 +2,7 @@
 
 - Run the smallest relevant validation after a change
 - Capture a check's exit code before truncating its output: `cmd > log; echo exit=$?`, then `tail log`. A pipe into `tail` reports tail's status
+- Toolchains, linters and programs a repo needs go in its `devenv.nix`; a new repo gets one first, with `devenv init --include-envrc`. A tool is missing: add it there, and run with `devenv shell -- <command>` where the shell does not have it yet. Never brew, rustup, `cargo install`, `npm -g` or pip. Libraries stay in the language's own manifest. A repo on mise stays on mise
 - Skip unrequested docs, changelog, formatting passes
 - Step needs no input from me: keep going, status notes ride in the same message as the next action. Stop and ask only for a decision that is mine or a destructive action
 - Multi-step work: keep the task list in beans or tasks, or a file when the repo has neither, and update it as you go. It survives summarization

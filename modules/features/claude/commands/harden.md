@@ -48,10 +48,9 @@ Each item: present (name the file), missing, or broken (with output).
 | `.claude/risk.md` | see §3 |
 | `.claude/rules/go.md` | only for a convention this repo holds that the linters do not enforce |
 
-Tools install through mise when the repo has `mise.toml`, else `go install
-<module>@latest`: `golangci-lint`, `golang.org/x/vuln/cmd/govulncheck`,
-`github.com/go-gremlins/gremlins/cmd/gremlins`,
-`golang.org/x/exp/cmd/apidiff`.
+Tools come from `mise.toml` when the repo has one, else from `devenv.nix`:
+`golangci-lint`, `govulncheck`, `gremlins`, `apidiff`. What nixpkgs lacks is a
+`tool` line in `go.mod`.
 
 gremlins is pre-1.0 and its flags move. Read `gremlins unleash --help` on
 the installed version and use its diff mode, so a run mutates only changed
@@ -119,8 +118,8 @@ runner: run it once on one file before calling it present.
 | `verify` recipe | optional: `cargo kani` proof harnesses for invariants a bounded check can cover; `cargo +nightly miri test` when the crate has `unsafe` |
 | `.claude/rules/rust.md` | only for a convention clippy and the crate layout do not enforce |
 
-Tools install through mise when the repo has `mise.toml`, else `cargo
-binstall` (falling back to `cargo install --locked`): `cargo-nextest`,
+Tools come from `mise.toml` when the repo has one, else from `devenv.nix`:
+`cargo-nextest`,
 `cargo-llvm-cov`, `cargo-deny`, `cargo-mutants`, `cargo-fuzz`; `kani-verifier`
 only with a `verify` recipe.
 
@@ -200,7 +199,7 @@ behavior only.
 - edits to an existing `tests/**` or inline `#[cfg(test)] mod tests`
 
 <all>
-- `.github/**`, `justfile`, `mise.toml`, tool configs: the gates themselves
+- `.github/**`, `justfile`, `mise.toml`, `devenv.*`, tool configs: the gates themselves
 - every path the repo's agent instructions name as a human gate
 - <repo hot paths, by path>
 ```
