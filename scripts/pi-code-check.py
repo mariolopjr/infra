@@ -37,7 +37,7 @@ class Leash(threading.Thread):
     """Follows every program started under `pid`. Kills one that passes 4 GB, and at the end whatever is left.
 
     macOS has no memory limit that child programs inherit, and a test of a wrong answer once took 138 GB.
-    ponytail: looks once a second, so a program can overshoot by what it allocates in that time.
+    limit: looks once a second, so a program can overshoot by what it allocates in that time.
     """
 
     def __init__(self, pid):

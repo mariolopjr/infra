@@ -46,7 +46,7 @@ main now. Tag it `<milestone>-gate-<n>`.
 10. Deletion pass. Per-bean reviews see one diff; this sees each whole
     subsystem. One fresh read-only agent per subsystem (as ARCHITECTURE.md
     divides the code, else the top-level source dirs; about six), reading the
-    code at `<HEAD>` in full with the `ponytail-review` lens. Each hunts for:
+    code at `<HEAD>` in full with the lens of `Simplify` in `~/.claude/agents/coder.md`. Each hunts for:
     - traits or interfaces with one impl, generics with one instantiation,
       options never varied;
     - wrappers that add nothing, dead public items;

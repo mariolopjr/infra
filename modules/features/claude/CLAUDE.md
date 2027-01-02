@@ -9,11 +9,23 @@
 - Audits and migrations: one subagent per independent area. Check each report's evidence before accepting it
 - A repo's docs (`AGENTS.md`, `ARCHITECTURE.md`, `DESIGN.md` and the like) say only what is true now. Never a specific task or milestone, never a design that was rejected or replaced. That goes in the commit body
 
-## ponytail + process
+## Simplicity
 
-Ponytail governs the diff. `/brainstorm` and `/plan` govern process and run only when invoked. On conflict, process wins
+Read the code a change touches and everything that calls it. Then take the first of these that works:
 
-- Behavior change: failing test first, then the code. Ponytail `one runnable check, no frameworks` does not override it
+1. Not doing it. Say so in one line
+2. What the repo already has
+3. The standard library, then the platform
+4. A dependency that is already there. A new one only when it saves far more than a few lines
+5. The least new code
+
+- Fix a bug where all callers pass, not only where it was reported
+- No abstraction with one user, no option nobody sets, nothing for later. Delete before you add
+- Never cut checks on outside input, errors that would lose data, security, accessibility, or what was asked for
+- A shortcut with a known limit gets a `limit:` comment: the limit, and what to do when it is reached
+- Behavior change: failing test first, then the code
+
+`/brainstorm` and `/plan` run only when invoked
 
 ## Beans
 

@@ -9,7 +9,7 @@ infra=$HOME/.config/infra
 rex_tab() {
   [[ -x $rex ]] || return 1
   # Outside a Rex pane the CLI won't guess between sessions, and only the app knows which one it
-  # shows (asking it needs Remote Control). ponytail: first listed session, the app's if that matters.
+  # shows (asking it needs Remote Control). limit: first listed session, the app's if that matters.
   local session
   session=$("$rex" ls -q --short=false | head -1) || return 1
   if [[ -n $session ]]; then

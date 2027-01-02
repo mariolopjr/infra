@@ -150,7 +150,7 @@ class Watcher(threading.Thread):
     """Kills what grows past the limit and, at the end or when the program that started box is gone, everything inside.
 
     macOS has no memory limit that child programs inherit, and a test of a wrong answer once took 138 GB.
-    ponytail: looks four times a second, so a program can overshoot by what it allocates in that time.
+    limit: looks four times a second, so a program can overshoot by what it allocates in that time.
     """
 
     def __init__(self, marker, limit_gb):

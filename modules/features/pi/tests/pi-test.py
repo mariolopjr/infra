@@ -155,11 +155,11 @@ try:
     check("hidden characters are shown", "\\u{202e}" in titles[-1] and "\\u{1b}" in titles[-1], questions)
     check("a command cannot pass for the reason", [line for line in titles[-1].split("\n") if line.lstrip().startswith("Why")] == ["Why: second line"], questions)
     prompt = system_prompt(requests[0])
-    check("instructions, Ponytail and rules without paths are in the prompt", all(t in prompt for t in ("telegraphic", "PONYTAIL MODE ACTIVE", "ALWAYS-RULE")), prompt[:300])
+    check("instructions and rules without paths are in the prompt", all(t in prompt for t in ("telegraphic", "The least new code", "ALWAYS-RULE")), prompt[:300])
     check("and the Rex pane that pi runs in", "REX_BLOCK=block:pi-test-pane" in prompt and "with the outside tool" in prompt, prompt[-900:])
     check("rules with paths are not", "MONEY-RULE" not in prompt)
     names = [p.stem for p in (files / ".pi/agent/prompts").glob("*.md")] + [f"skill:{p.name}" for p in (files / ".pi/agent/skills").iterdir()]
-    check(f"all {len(names)} commands and skills are listed", len(names) == 10 and set(names) <= set(commands), (names, commands))
+    check(f"all {len(names)} commands and skills are listed", len(names) == 9 and set(names) <= set(commands), (names, commands))
 
     got, _, _ = session([(("write", {"path": "src/b.txt", "content": "1"}), 0), (("write", {"path": "src/b.txt", "content": "2"}), 0)], [])
     check("a rule stops the first write once", "MONEY-RULE" in got[0] and "MONEY-RULE" not in got[1] and (repo / "src/b.txt").read_text() == "2", got)

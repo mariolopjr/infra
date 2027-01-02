@@ -1,7 +1,7 @@
 export const meta = {
   name: 'epic',
-  description: 'Build one epic: its tasks in order, a cold review, the fixes, and the check of the fixes',
-  phases: [{ title: 'Build' }, { title: 'Review' }, { title: 'Fix' }],
+  description: 'Build one epic: its tasks in order, what can go again, a cold review, the fixes, and the check of the fixes',
+  phases: [{ title: 'Build' }, { title: 'Simplify' }, { title: 'Review' }, { title: 'Fix' }],
 }
 // args: { epic: id, tasks: [{ id, agent }], fixer: agent }
 // Ends early when an agent is STUCK: the design is the caller's. Call it again with the tasks that are left
@@ -12,6 +12,10 @@ for (const { id, agent: agentType } of args.tasks) {
   last = await agent(`Build ${id}. Before you: ${last}`, { agentType, label: id, phase: 'Build' })
   if (says('STUCK', last)) return { stuck: id, reply: last, built }
   built.push(last)
+}
+if (built.length) {
+  const cut = await agent(`Simplify epic ${args.epic}: the commits of main..HEAD`, { agentType: args.fixer, label: 'simplify', phase: 'Simplify' })
+  if (says('STUCK', cut)) return { stuck: 'simplify', reply: cut, built }
 }
 let reply = await agent(`Review epic ${args.epic}: the commits of main..HEAD`, { agentType: 'reviewer', label: 'review', phase: 'Review' })
 for (const agentType of [args.fixer, 'coder-high']) {

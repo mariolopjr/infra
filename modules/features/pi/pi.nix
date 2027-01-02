@@ -36,7 +36,6 @@ in
         runtimeInputs = [ pkgs.jq ];
         text = builtins.readFile ../claude/activate-settings.sh;
       };
-      ponytail = config.home.file.".claude/ponytail/skills/ponytail/SKILL.md".source;
       # The same text as Claude's agent of that name, with what is different in the sandbox
       agentFile =
         name: agent:
@@ -148,15 +147,8 @@ in
             ".pi/agent/extensions/subagent".source =
               "${pkgs.pi-coding-agent}/lib/node_modules/pi-monorepo/examples/extensions/subagent";
             ".pi/agent/AGENTS.md".source = ../claude/CLAUDE.md;
-            ".pi/agent/APPEND_SYSTEM.md".source = pkgs.runCommand "APPEND_SYSTEM.md" { } ''
-              install -D ${ponytail} home/.claude/ponytail/skills/ponytail/SKILL.md
-              HOME=$PWD/home bash ${../claude/hooks/ponytail.sh} > $out
-              grep -q 'PONYTAIL MODE ACTIVE' $out
-            '';
             ".pi/agent/prompts" = link ../claude/commands;
             ".pi/agent/skills" = link ../claude/skills;
-            ".pi/agent/skills/ponytail-review/SKILL.md".source =
-              config.home.file.".claude/skills/ponytail-review/SKILL.md".source;
           };
         home.activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run ${lib.getExe mergeSettings} ${json.generate "pi-settings.json" config.pi.settings} ~/.pi/agent/settings.json

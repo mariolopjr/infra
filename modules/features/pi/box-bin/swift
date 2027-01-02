@@ -5,7 +5,7 @@ PATH=${PATH//:$here:/:} # from here on `swift` is the real one, also when it loo
 PATH=${PATH#:} PATH=${PATH%:} # an empty entry would mean the current folder
 case $1 in
 # The newer build system links without the variables that say where the temp folder is, and the Mac's own is closed.
-# ponytail: native is deprecated. When it goes, look whether the newer one passes DIRHELPER_USER_DIR_SUFFIX on.
+# limit: native is deprecated. When it goes, look whether the newer one passes DIRHELPER_USER_DIR_SUFFIX on.
 build | test | run | package) exec swift "$1" --disable-sandbox --build-system native "${@:2}" ;;
 esac
 exec swift "$@"

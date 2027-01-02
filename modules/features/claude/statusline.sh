@@ -110,7 +110,7 @@ add "$seg"
 # Session token totals from the main transcript. The cache line holds the consumed byte offset,
 # the totals, and the last 64 response ids with their usage: repeated content blocks share a
 # message id and the last usage wins, so a response seen again is swapped out, not added twice.
-# ponytail: an id repeated more than 64 responses later double counts; widen the window if it does.
+# limit: an id repeated more than 64 responses later double counts; widen the window if it does.
 scan() { # offset in out recent -> next cache line, or RESET when the file no longer matches
   tail -c "+$1" "$TRANSCRIPT" 2>/dev/null | jq -Rrs --arg session "$SESSION" \
     --argjson off "$1" --argjson st "{\"i\":$2,\"o\":$3,\"recent\":$4}" '
@@ -136,7 +136,7 @@ if [ -r "$TRANSCRIPT" ]; then
   tf="$cdir/tok-${SESSION}${TRANSCRIPT//\//_}"
   off=0 ti=0 to=0 recent='[]'
   [ -f "$tf" ] && read -r off ti to recent <"$tf"
-  # unchanged transcript: no jq at all. ponytail: an append racing the cache write shows on the next append
+  # unchanged transcript: no jq at all. limit: an append racing the cache write shows on the next append
   if [ "$TRANSCRIPT" -nt "$tf" ]; then
     st=$(scan "$off" "$ti" "$to" "$recent")
     [ "$st" = RESET ] && st=$(scan 0 0 0 '[]')

@@ -27,12 +27,6 @@ in
       ...
     }:
     let
-      ponytail = pkgs.fetchFromGitHub {
-        owner = "DietrichGebert";
-        repo = "ponytail";
-        tag = "v4.9.0";
-        hash = "sha256-8cYggVltBAlZ/Zj4pl1bOu7mQdZFXCmDGW4RSpvRA+w=";
-      };
       managed = pkgs.writeText "claude-settings.json" (builtins.toJSON config.claude.settings);
       plugins = pkgs.writeShellApplication {
         name = "claude-plugins";
@@ -85,21 +79,13 @@ in
                 target = ".claude/${d}";
                 source = ./${d};
                 recursive = true;
-              })
-          // {
-            # hooks/ponytail.sh reads ~/.claude/ponytail/skills/ponytail/SKILL.md
-            ".claude/ponytail/skills/ponytail/SKILL.md".source = "${ponytail}/skills/ponytail/SKILL.md";
-            ".claude/ponytail/LICENSE".source = "${ponytail}/LICENSE";
-            ".claude/skills/ponytail-review/SKILL.md".source = "${ponytail}/skills/ponytail-review/SKILL.md";
-          };
+              });
 
         # Scalars are defaults another module may override; lists (permissions, hooks) append.
         claude.settings = lib.mapAttrsRecursive (_: v: if lib.isList v then v else lib.mkDefault v) {
           "$schema" = "https://json.schemastore.org/claude-code-settings.json";
           env = {
             CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "50";
-            PONYTAIL_DEFAULT_MODE = "full";
-            PONYTAIL_SUBAGENT_MATCHER = "^(?!(?:explore|plan|claude-code-guide|statusline-setup)$).";
           };
           attribution = {
             commit = "";
@@ -135,31 +121,6 @@ in
             ];
           };
           hooks = {
-            SessionStart = [
-              {
-                matcher = "startup|resume|clear|compact";
-                hooks = [
-                  {
-                    type = "command";
-                    command = "~/.claude/hooks/ponytail.sh";
-                    timeout = 5;
-                    statusMessage = "Loading ponytail mode...";
-                  }
-                ];
-              }
-            ];
-            SubagentStart = [
-              {
-                hooks = [
-                  {
-                    type = "command";
-                    command = "~/.claude/hooks/ponytail.sh --subagent";
-                    timeout = 5;
-                    statusMessage = "Loading ponytail mode...";
-                  }
-                ];
-              }
-            ];
             PreToolUse = [
               {
                 matcher = "Write";

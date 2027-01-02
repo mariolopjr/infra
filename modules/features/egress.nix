@@ -53,7 +53,7 @@
         '';
       };
       # determinate-nixd retries a version check and FlakeHub login every 30s with no off switch.
-      # ponytail: reloading the ruleset empties the set; drops log again until nix-daemon restarts.
+      # limit: reloading the ruleset empties the set; drops log again until nix-daemon restarts.
       # The build sandbox can't load cgroup matches; the Pi kernel can.
       networking.nftables.preCheckRuleset = "sed -i '/socket cgroupv2/d' ruleset.conf";
       systemd.services.nix-daemon = {
