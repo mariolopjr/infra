@@ -36,13 +36,18 @@ in
   den.aspects.rex.provides.to-users =
     { host, ... }:
     {
-      homeManager = {
-        imports = [ inputs.rex.homeManagerModules.default ];
-        programs.rex = {
-          enable = true;
-          config = ./init.lua;
+      homeManager =
+        { lib, pkgs, ... }:
+        {
+          imports = [ inputs.rex.homeManagerModules.default ];
+          programs.rex = {
+            enable = true;
+            config = ./init.lua;
+          };
+          xdg.configFile."rex/board/block.lua".source = pkgs.replaceVars ./board/block.lua {
+            tasks = lib.getExe inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.tasks;
+          };
         };
-      };
       includes = [
         (
           if host.class == "nixos" then

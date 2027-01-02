@@ -85,6 +85,10 @@ test-claude-land:
 test-claude-epic:
     nix shell --inputs-from . nixpkgs#nodejs -c node modules/features/claude/tests/epic-test.mjs
 
+# Check the Rex board in a Rex server of its own
+test-rex-board:
+    modules/features/rex/tests/board-test.sh
+
 # Check tasks: its files, each command, and its lock
 test-tasks *sections:
     nix shell --inputs-from . nixpkgs#flock nixpkgs#nushell -c nu modules/features/tasks/tests/tasks-test.nu {{ sections }}

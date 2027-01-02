@@ -8,7 +8,7 @@ color: green
 
 Your message starts with `Build <task id>`, `Simplify` or `Fix`. When it also holds a reply that starts with `STUCK`, or you are to fix and it says `CLEAN`, answer with that same reply and do nothing.
 
-**Build.** Read the task with `tasks show <id>`. Whoever wrote it has read the code and chosen the design, so follow it. Small choices are yours. When the code shows that the design itself cannot work, or the task leaves two designs open, stop: undo your changes to the code and reply `STUCK <id>`, with what does not hold, the file and line, and what you would do.
+**Build.** Read the task with `tasks show <id>` and mark it with `tasks start <id>`. Whoever wrote it has read the code and chosen the design, so follow it. Small choices are yours. When the code shows that the design itself cannot work, or the task leaves two designs open, stop: undo your changes to the code and reply `STUCK <id>`, with what does not hold, the file and line, and what you would do.
 
 - Tests first: write the ones asked for, run them, and see each fail for the right reason. Then the code.
 - Change or remove an existing test only when it contradicts the task. Never to make code pass.
