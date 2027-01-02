@@ -1,4 +1,5 @@
 -- The open tasks of every repo under `roots`, read from `tasks`. Shows, never changes.
+-- The repo that holds the option `dir` comes first
 local TASKS = "@tasks@"
 local style = rex.tui.style
 local bold, dim = style{ bold = true }, style{ dim = true }
@@ -11,6 +12,7 @@ for root in "$@"; do for dir in "$root"/*/; do
   printf '%s\t%s\t%s\n' "${dir%/}" "$("$0" list --json --all | tr -d '\n\t')" "$("$0" list --json --ready | tr -d '\n\t')"
 done; done]]
 
+local function holds(repo_dir, dir) return (dir .. "/"):sub(1, #repo_dir + 1) == repo_dir .. "/" end
 local function over(task) return task.status == "completed" or task.status == "scrapped" end
 
 local function repo(line, rows)
@@ -46,11 +48,14 @@ local function repo(line, rows)
   end
   for _, key in ipairs(order) do
     local group = groups[key]
-    if group.total > group.done and not (group.milestone and over(group.milestone)) then
+    local shown = group.total > group.done
+    if group.milestone then shown = not over(group.milestone) and (shown or group.milestone.status ~= "draft") end
+    if shown then
       local head = group.milestone or {}
       rows[#rows + 1] = {
         repo = dir, id = head.id, title = head.title or "other tasks", waiting = group.waiting,
-        count = group.milestone and group.done .. "/" .. group.total or tostring(group.total - group.done),
+        count = not group.milestone and tostring(group.total - group.done)
+          or group.total == 0 and "no tasks yet" or group.done .. "/" .. group.total,
       }
       for _, task in ipairs(group.tasks) do
         rows[#rows + 1] = { dir = dir, id = task.id, title = task.title, runs = task.status == "in-progress" }
@@ -65,7 +70,12 @@ local function load(self)
   local out, why = rex.exec(command, { timeout = 5 })
   local rows = {}
   if out then
-    for line in out.stdout:gmatch("[^\n]+") do repo(line, rows) end
+    local here = (self.options or {}).dir or ""
+    for _, first in ipairs{ true, false } do
+      for line in out.stdout:gmatch("[^\n]+") do
+        if holds(line:match("^[^\t]*"), here) == first then repo(line, rows) end
+      end
+    end
   end
   self.cache.problem = not out and tostring(why) or #rows == 0 and "No open tasks" or nil
   self.cache.rows = rows
