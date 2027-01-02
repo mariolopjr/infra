@@ -23,17 +23,18 @@ failed, requests, script = [], [], []
 
 
 class Model(http.server.BaseHTTPRequestHandler):
-    """An OpenAI-style server that answers each request with the next tool call of `script`, then with `done`."""
+    """An OpenAI-style server that answers each request with the next tool call or text of `script`, then with `done`."""
 
     def do_POST(self):
         requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-        if script:
-            tool, args = script.pop(0)
+        step = script.pop(0) if script else "done"
+        if not isinstance(step, str):
+            tool, args = step
             args = args() if callable(args) else args
             call = {"index": 0, "id": f"call_{len(requests)}", "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}
             delta, reason = {"role": "assistant", "tool_calls": [call]}, "tool_calls"
         else:
-            delta, reason = {"role": "assistant", "content": "done"}, "stop"
+            delta, reason = {"role": "assistant", "content": step}, "stop"
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -243,6 +244,11 @@ try:
     chain = [r for r in requests[before:] if "PROBE-AGENT" in system_prompt(r)]
     check("a chain hands each reply to the next agent", len(chain) == 2 and "Before you: done" in json.dumps(chain[1]["messages"]), requests[before:])
     check("whose tools are only its own", [sorted(tool["function"]["name"] for tool in r["tools"]) for r in chain] == [["bash", "read"]] * 2, [r.get("tools") for r in chain])
+
+    before = len(requests)
+    got, _, _ = session([(("subagent", {"chain": [{"agent": "probe", "task": "Build a"}, {"agent": "probe", "task": "Build b. Before you: {previous}"}]}), 0), ("STUCK a\n\nTwo designs", 0)], [])
+    chain = [r for r in requests[before:] if "PROBE-AGENT" in system_prompt(r)]
+    check("a chain stops where an agent is stuck, and says why", len(chain) == 1 and "stopped at step 1" in got[0] and "STUCK a\n\nTwo designs" in got[0], got)
 
     # As the driver will run a local model: all of pi inside, with its own settings and without the box extension
     box = re.search(r'BOX = "(.+?)"', (agent / "extensions/box.ts").read_text())[1]

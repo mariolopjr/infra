@@ -55,7 +55,7 @@ From here you stay out of the work. You do not read diffs, run tests or check fi
 Go epic by epic on the branch with the tasks. **One epic is one call that runs by itself:** each task with its agent, a pass that takes out what can go again, a review, the fixes, and the check of the fixes. The fixer is the strongest agent of the epic, and makes that pass too.
 
 - Claude Code: the tool `Workflow` with `name: "epic"` and `args: {"epic": "<id>", "tasks": [{"id": "<id>", "agent": "<agent>"}], "fixer": "<agent>"}`.
-- pi: the tool `subagent` with a chain: for each task its agent with `Build <id>. Before you: {previous}`, the fixer with `Simplify epic <id>: the commits of main..HEAD. Before you: {previous}`, `reviewer` with `Review epic <id>: the commits of main..HEAD. Before you: {previous}`, the fixer with `Fix for epic <id>: {previous}`, and `reviewer` with `Check the fixes for epic <id>: {previous}`.
+- pi: the tool `subagent` with a chain: for each task its agent with `Build <id>. Before you: {previous}`, the fixer with `Simplify epic <id>: the commits of main..HEAD`, `reviewer` with `Review epic <id>: the commits of main..HEAD`, the fixer with `Fix for epic <id>: {previous}`, and `reviewer` with `Check the fixes for epic <id>: {previous}`.
 
 Add nothing to these messages. What an agent needs is in its task, how it works is in its own file.
 

@@ -140,6 +140,7 @@ in
               box = lib.getExe' box "box";
             };
             ".pi/agent/extensions/rules.ts".source = ./extensions/rules.ts;
+            ".pi/agent/extensions/stuck.ts".source = ./extensions/stuck.ts;
             ".pi/agent/extensions/commit.ts".source = pkgs.replaceVars ./extensions/commit.ts {
               git = lib.getExe pkgs.git;
             };
