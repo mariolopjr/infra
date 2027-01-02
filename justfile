@@ -85,6 +85,10 @@ test-claude-land:
 test-claude-epic:
     nix shell --inputs-from . nixpkgs#nodejs -c node modules/features/claude/tests/epic-test.mjs
 
+# Check the weekly review with made-up sessions and a made-up claude
+test-weekly-review:
+    python3 modules/features/weekly-review/weekly-review-test.py
+
 # Check the Rex board in a Rex server of its own
 test-rex-board:
     modules/features/rex/tests/board-test.sh
